@@ -137,6 +137,12 @@
      */
     function Dialog ({ title, onClose, children, footer, large = false, closeLabel = '关闭', initialFocus, width, height }) {
       const ref = useRef(null)
+      // Keep the latest onClose without re-running the focus effect: an inline
+      // arrow passed by the parent changes identity every render, and tying the
+      // effect to it re-focused the first control on every keystroke (typing in
+      // the draft "修改意见" box lost focus; clicking it bounced to 筛选).
+      const onCloseRef = useRef(onClose)
+      onCloseRef.current = onClose
       useEffect(() => {
         const previous = document.activeElement
         const first = (initialFocus && ref.current?.querySelector?.(initialFocus))
@@ -144,7 +150,7 @@
           || ref.current?.querySelector?.('button, input, select, textarea, [role="combobox"]')
         first?.focus?.()
         const onKey = event => {
-          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() }
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCloseRef.current() }
           if (event.key === 'Tab') {
             const nodes = [...(ref.current?.querySelectorAll?.('button:not(:disabled), input, select, textarea, [tabindex="0"]') || [])]
             if (!nodes.length) return
@@ -154,7 +160,7 @@
         }
         window.addEventListener('keydown', onKey)
         return () => { window.removeEventListener('keydown', onKey); previous?.focus?.() }
-      }, [onClose, initialFocus])
+      }, [initialFocus])
       return h('div', { style: DIALOG.overlay,
         onPointerDown: e => { if (e.target === e.currentTarget) onClose() } },
       h('section', { ref, role: 'dialog', 'aria-modal': true, 'aria-label': title, style: DIALOG.panel(large, width, height) },

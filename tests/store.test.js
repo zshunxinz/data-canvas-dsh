@@ -31,15 +31,55 @@ test('drafts expire without a canvas write and terminal retries have a bounded l
   })
 })
 
-test('draft limit refuses new previews while retaining existing user decisions', () => {
+test('multiple add previews coexist, and retrying the same card supersedes only that preview', () => {
   withStore(store => {
-    const canvases = Array.from({ length: 101 }, (_, i) => store.createCanvas({ name: `草稿上限 ${i}` }))
-    for (let i = 0; i < 100; i++) store.createCardDraft(canvases[i].id, { type: 'text', title: `预览 ${i}` })
+    const canvas = store.createCanvas({ name: '多预览' })
+    const first = store.createCardDraft(canvas.id, { type: 'text', title: '卡片一' })
+    const second = store.createCardDraft(canvas.id, { type: 'text', title: '卡片二' })
+    assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title).sort(), ['卡片一', '卡片二'].sort(), 'different cards must both stay pending')
+
+    const retry = store.createCardDraft(canvas.id, { type: 'text', title: '卡片一' })
+    assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title).sort(), ['卡片一', '卡片二'].sort(), 'a same-title retry replaces its own preview only')
+    assert.throws(() => store.confirmCardDraft(first.id), e => e.code === 'DRAFT_SUPERSEDED')
+    assert.equal(store.confirmCardDraft(retry.id).canvas_id, canvas.id)
+    assert.equal(store.confirmCardDraft(second.id).canvas_id, canvas.id)
+    assert.equal(store.getCanvas(canvas.id).cards.length, 2)
+  })
+})
+
+test('batch add drafts reserve distinct slots and land without overlapping', () => {
+  withStore(store => {
+    const canvas = store.createCanvas({ name: '批量预览布局' })
+    const first = store.createCardDraft(canvas.id, { type: 'text', title: '卡片一', text_content: 'a' })
+    const second = store.createCardDraft(canvas.id, { type: 'text', title: '卡片二', text_content: 'b' })
+    assert.notDeepEqual(first.card.layout, second.card.layout, 'drafts must not share a slot')
+    store.confirmCardDraft(first.id)
+    store.confirmCardDraft(second.id)
+    const cards = store.getCanvas(canvas.id).cards
+    assert.equal(cards.length, 2)
+    assert.equal(overlaps(cards[0].layout, cards[1].layout), false, 'confirmed cards must not overlap')
+  })
+})
+
+test('global draft limit counts pending across canvases', () => {
+  withStore(store => {
+    const canvases = Array.from({ length: 101 }, (_, i) => store.createCanvas({ name: '草稿上限 ' + i }))
+    const initialDrafts = []
+    for (let i = 0; i < 100; i++) {
+      initialDrafts.push(store.createCardDraft(canvases[i].id, { type: 'text', title: '预览 ' + i }))
+    }
+    assert.equal(store.listCardDrafts().length, 100)
+
     assert.throws(() => store.createCardDraft(canvases[100].id, { type: 'text', title: '超出' }), e => e.code === 'DRAFT_LIMIT')
-    const first = store.listCardDrafts()[0]
-    store.cancelCardDraft(first.id)
+
+    // A same-title retry replaces the old preview without freeing a slot.
+    const retry = store.createCardDraft(canvases[0].id, { type: 'text', title: '预览 0' })
+    assert.equal(store.listCardDrafts().length, 100)
+    assert.throws(() => store.confirmCardDraft(initialDrafts[0].id), e => e.code === 'DRAFT_SUPERSEDED')
+    store.cancelCardDraft(retry.id)
     store.createCardDraft(canvases[100].id, { type: 'text', title: '恢复可用' })
     assert.equal(store.listCardDrafts().length, 100)
+    assert.equal(store.getCanvas(canvases[0].id).revision, canvases[0].revision)
     assert.equal(store.getCanvas(canvases[0].id).cards.length, 0)
   })
 })

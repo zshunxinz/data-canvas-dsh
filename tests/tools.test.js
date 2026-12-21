@@ -164,7 +164,7 @@ test('canvas_add_card returns a private pending preview without persisting the c
   })
 })
 
-test('new add preview supersedes the old same-canvas draft after feedback', async () => {
+test('multiple add previews coexist; retrying the same title replaces only that preview', async () => {
   await withTools(async ({ call, store, tools }) => {
     const target = await call('canvas_create', { name: '反馈重预览' })
     const other = await call('canvas_create', { name: '另一个画布' })
@@ -181,30 +181,26 @@ test('new add preview supersedes the old same-canvas draft after feedback', asyn
     assert.equal(invalid.code, 'SOURCE_REQUIRED')
     assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title), ['旧预览', '其它画布预览'], 'invalid feedback must not retire the prior preview')
 
+    const second = await call('canvas_add_card', {
+      canvas_id: target.canvas_id, type: 'chart', title: '第二张卡片',
+      dataset: 'sales.csv', query: '按产品汇总',
+    })
+    assert.equal(second.status, 'pending_confirmation')
+    assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title), ['旧预览', '其它画布预览', '第二张卡片'], 'different cards must stay pending together')
+
     const replacement = await call('canvas_add_card', {
-      canvas_id: target.canvas_id, type: 'chart', title: '反馈后的新预览',
+      canvas_id: target.canvas_id, type: 'chart', title: '旧预览',
       dataset: 'sales.csv', query: '按地区汇总并排除退款',
     })
     assert.equal(replacement.status, 'pending_confirmation')
     assert.equal(Object.hasOwn(replacement, 'draft_id'), false)
-    assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title), ['其它画布预览', '反馈后的新预览'])
+    assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title), ['其它画布预览', '第二张卡片', '旧预览'], 'a same-title retry replaces only its own preview')
     assert.throws(() => store.confirmCardDraft(oldDraft.id), error => error.code === 'DRAFT_SUPERSEDED')
-    assert.equal(store.getCanvas(target.canvas_id).revision, target.revision)
-    assert.equal(store.getCanvas(target.canvas_id).cards.length, 0)
 
-    const latest = store.listCardDrafts().find(draft => draft.canvas_id === target.canvas_id)
-    const confirmed = store.confirmCardDraft(latest.id)
-    assert.equal(confirmed.idempotent, false)
-    assert.equal(store.getCanvas(target.canvas_id).cards.length, 1)
-    assert.equal(store.getCanvas(target.canvas_id).cards[0].title, '反馈后的新预览')
-    const savedRevision = store.getCanvas(target.canvas_id).revision
-
-    await call('canvas_add_card', { canvas_id: target.canvas_id, type: 'chart', title: '确认后可取消', dataset: 'sales.csv', query: '另一版口径' })
-    const cancelled = store.listCardDrafts().find(draft => draft.canvas_id === target.canvas_id)
-    store.cancelCardDraft(cancelled.id)
-    assert.equal(store.getCanvas(target.canvas_id).revision, savedRevision)
-    assert.equal(store.getCanvas(target.canvas_id).cards.length, 1, 'cancelling the new preview must not add another card')
-    assert.deepEqual(store.listCardDrafts().map(draft => draft.card.title), ['其它画布预览'])
+    for (const draft of store.listCardDrafts().filter(item => item.canvas_id === target.canvas_id)) store.confirmCardDraft(draft.id)
+    const saved = store.getCanvas(target.canvas_id)
+    assert.equal(saved.cards.length, 2)
+    assert.deepEqual(saved.cards.map(card => card.title), ['第二张卡片', '旧预览'])
   })
 })
 

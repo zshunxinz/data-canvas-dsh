@@ -158,6 +158,7 @@ function loadClient ({ initialCanvases = [CANVAS], failList = false, failExample
 
 function applyPlugin (plugin, services = {}) {
   const slots = {}
+  const effects = []
   const ctx = {
     slots: {
       inject: (name, factory) => {
@@ -165,10 +166,15 @@ function applyPlugin (plugin, services = {}) {
       },
       register: (meta, component) => ({ meta, component }),
     },
-    locale: { current: 'zh' },
+    locale: { getLocale: () => ({ active: 'zh' }), getSnapshot: () => ({ active: 'zh' }), subscribe: () => () => {} },
     // Client services are published after activation; a test may hand in a stub
     // that appears through this lazy getter exactly like the host does.
     get: name => services[name],
+    effect: factory => {
+      const cleanup = factory()
+      if (typeof cleanup === 'function') effects.push(cleanup)
+      return cleanup
+    },
   }
   plugin.apply(ctx)
   const main = (slots.main || [])[0]
@@ -177,6 +183,7 @@ function applyPlugin (plugin, services = {}) {
   // Every registration stays reachable so a test can mount the datasource page
   // too, not only the first main entry.
   main.component.__slots = slots
+  main.component.__effects = effects
   return main.component
 }
 
@@ -607,15 +614,23 @@ test('pending card previews appear in the workspace and only visible user button
 
   drafts = [first, second]
   await poll()
+  render()
   await flushEffects()
   const html = render()
   assert.ok(html.includes('区域销售额预览'))
   assert.ok(html.includes('sales.csv'))
   assert.ok(html.includes('按区域汇总销售额'))
   assert.ok(html.includes('扣除退款'))
+  assert.ok(renderedElements.find(el => el.props['data-xc-draft-dialog']), 'drafts open in one large dialog')
   assert.ok(renderedElements.find(el => el.props['data-xc-draft-confirm'] === first.id))
-  assert.ok(renderedElements.find(el => el.props['data-xc-draft-cancel'] === second.id))
   assert.deepEqual(actions, [], 'the model-triggered draft and poll are read-only')
+
+  // Switching shows the second card without confirming either.
+  await renderedElements.find(el => el.props['data-xc-draft-next']).props.onClick()
+  render()
+  assert.ok(renderedElements.find(el => el.props['data-xc-draft-cancel'] === second.id), 'the next draft is reachable from the same dialog')
+  await renderedElements.find(el => el.props['data-xc-draft-prev']).props.onClick()
+  render()
 
   await renderedElements.find(el => el.props['data-xc-draft-confirm'] === first.id).props.onClick()
   await flushEffects()
@@ -658,16 +673,12 @@ test('workspace polling replaces an older canvas preview with the feedback-gener
     environment: { setInterval: fn => { poll = fn; return 1 }, clearInterval: () => {} } })
   const Page = applyPlugin(plugin)
   const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
-  render(); await flushEffects(); render()
+  render(); await flushEffects(); render(); await flushEffects()
   assert.ok(render().includes('旧预览'))
   drafts = [latestDraft]
-  await poll(); await flushEffects()
+  await poll(); render(); await flushEffects()
   const latest = render()
-  assert.deepEqual(
-    renderedElements.filter(el => el.props['data-xc-draft-preview']).map(el => el.props['data-xc-draft-preview']),
-    [latestDraft.id], 'the preview list must replace the superseded draft with the latest response',
-  )
-  assert.equal(renderedElements.some(el => el.props['data-xc-draft-preview'] === oldDraft.id), false, 'superseded preview node must be removed')
+  assert.equal(renderedElements.some(el => el.props['data-xc-draft-title'] === oldDraft.id), false, 'superseded preview must leave the dialog')
   assert.ok(latest.includes('反馈后的新预览'))
   assert.ok(latest.includes('最新反馈口径'))
   assert.equal(renderedElements.find(el => el.props['data-xc-draft-confirm'] === oldDraft.id), undefined)
@@ -817,19 +828,17 @@ test('the datasource page mounts, and its query pane appears only when asked for
     render()
     assert.equal(renderedElements.find(el => el.props['data-xc-query-pane-resizer']), undefined, 'closing removes the pane again')
 
-    // Running a query keeps the raw preview in place and adds a result view.
+    // A completed query opens its result view, where the next actions live.
     await renderedElements.find(el => el.props['data-xc-run-query']).props.onClick()
     await flushEffects()
     render()
     await flushEffects()
     const resultTab = renderedElements.find(el => el.props['data-xc-data-tab'] === 'result')
     assert.ok(resultTab, 'a ready result must add its own view')
-    assert.equal(resultTab.props['aria-selected'], false, 'the raw preview stays selected')
-    await resultTab.props.onClick()
-    await flushEffects()
-    render()
-    const resultHtml = render()
+    assert.equal(resultTab.props['aria-selected'], true, 'the result opens automatically after a query')
     assert.ok(renderedElements.find(el => el.props['data-xc-add-to-canvas']), 'the canvas action sits on the tool row')
+    assert.ok(renderedElements.find(el => el.props['data-xc-reference-result']), 'the reference action is immediately reachable too')
+    const resultHtml = render()
     // One control per action: the raw preview is reached through its tab, not
     // through a second button that does the same thing.
     assert.equal(renderedElements.find(el => el.props['data-xc-back-to-preview']), undefined, 'no duplicate "back to preview" control')
@@ -1798,8 +1807,9 @@ test('a card tool renders its chart inside the conversation, from the call argum
     assert.deepEqual(entries.map(entry => entry.meta.key), ['canvas_add_card', 'canvas_update_card', 'canvas_add_result'])
     assert.equal(entries[0].meta.name, 'tool.call.toolview')
 
-    // Why the arguments and not the draft API: the draft projection trims a
-    // series to 8 points for the panel's sample preview.
+    // The tool card renders from the call arguments. The draft API now keeps
+    // the full option too (the confirmation dialog renders the real chart), so
+    // this assertion guards both paths.
     const data = Array.from({ length: 20 }, (_, i) => i + 1)
     const canvas = store.createCanvas({ name: '对话内预览' })
     store.createCardDraft(canvas.id, {
@@ -1807,7 +1817,7 @@ test('a card tool renders its chart inside the conversation, from the call argum
       dataset: 'sales.csv', query: 'SELECT 1',
     })
     const projected = store.listCardDrafts()[0].card.echarts_option.series[0].data.length
-    assert.equal(projected, 8, 'the draft preview is a sample')
+    assert.equal(projected, 20, 'the draft preview keeps the full series for real rendering')
 
     const argsRaw = JSON.stringify({
       canvas_id: canvas.id, type: 'chart', title: '区域趋势',
@@ -2155,4 +2165,209 @@ test('the usage menu opens a dialog listing the cards and conversations that use
   const session = renderedElements.find(el => el.props['data-xc-usage-session'] === 'session-x')
   assert.ok(session, 'the conversation that used the source is listed')
   assert.equal(typeof session.props.onClick, 'function')
+})
+test('chart options that used to crash ECharts are normalized before setOption', async () => {
+  const echarts = (await import('echarts')).default ?? (await import('echarts'))
+  const fs = await import('node:fs')
+  const source = fs.readFileSync(new URL('../client-src/05-card-rendering.js', import.meta.url), 'utf8')
+  const pick = name => {
+    const start = source.indexOf('    function ' + name + ' (option) {')
+    const end = source.indexOf('\n    }\n', start)
+    return source.slice(start, end + 7)
+  }
+  const body = ['normalizeOption', 'normalizeVisualMap', 'applyChartDefaults'].map(pick).join('\n')
+  const { normalizeOption, normalizeVisualMap, applyChartDefaults } = new Function(body + '; return { normalizeOption, normalizeVisualMap, applyChartDefaults }')()
+
+  const cases = {
+    'series-only bar': { series: [{ type: 'bar', data: [1, 2, 3] }] },
+    'array axes bar': { xAxis: [{ type: 'category', data: ['a', 'b'] }], yAxis: [{ type: 'value' }], series: [{ type: 'bar', data: [1, 2] }] },
+    'array axes line': { xAxis: [{ type: 'category', data: ['a', 'b'] }], yAxis: [{ type: 'value' }], series: [{ type: 'line', data: [1, 2] }] },
+    'heatmap without visualMap': { xAxis: { type: 'category', data: ['a', 'b'] }, yAxis: { type: 'category', data: ['x', 'y'] }, series: [{ type: 'heatmap', data: [[0, 0, 1], [1, 1, 2]] }] },
+  }
+  for (const [name, option] of Object.entries(cases)) {
+    const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width: 400, height: 240 })
+    assert.doesNotThrow(() => chart.setOption(applyChartDefaults(normalizeVisualMap(normalizeOption(option))), true), name)
+    chart.dispose()
+  }
+})
+
+test('the locale helper reads the DSH 0.3 LocaleSnapshot shape', () => {
+  const { pure } = loadClient()
+  assert.equal(pure.localeTag({ locale: { getLocale: () => ({ active: 'en-US', revision: 1 }) } }), 'en-US')
+  assert.equal(pure.localeTag({ get: name => name === 'locale' ? { getSnapshot: () => ({ active: 'en-GB' }) } : undefined }), 'en-GB')
+  assert.equal(pure.localeTag({ locale: { current: 'zh-CN' } }), 'zh-CN')
+  assert.equal(pure.localeTag({}), 'zh')
+})
+
+test('settled history tool cards read the DSH 0.3 args view when call is null', () => {
+  const { pure } = loadClient()
+  const values = {
+    canvas_id: 'canvas-1',
+    card_id: 'card-1',
+    type: 'chart',
+    title: '月度趋势',
+    chart_type: 'line',
+    echarts_option: { series: [{ type: 'line', data: [1, 2, 3] }] },
+  }
+  // Same reader surface as DSH's PartialArguments view: strings via text(),
+  // other JSON values via value(). A result node may have call: null.
+  const args = {
+    keys: () => Object.keys(values),
+    text: key => typeof values[key] === 'string' ? values[key] : undefined,
+    value: key => typeof values[key] === 'string' ? undefined : values[key],
+  }
+  const block = { kind: 'tool-result', args, call: null }
+  assert.deepEqual(JSON.parse(JSON.stringify(pure.readToolArgs(block))), values)
+  const card = pure.toolCardArgs(block)
+  assert.equal(card.type, 'chart')
+  assert.equal(card.title, '月度趋势')
+  assert.deepEqual(card.echarts_option, values.echarts_option)
+  assert.equal(card.canvas_id, undefined, 'card spec keeps only the card fields')
+
+  const empty = { keys: () => [], text: () => undefined, value: () => undefined }
+  assert.equal(pure.toolCardArgs({ kind: 'tool-result', args: empty, call: null }), null)
+  assert.equal(pure.toolCardArgs({ call: { argsRaw: '{"type":"table","title":"旧调用"}' } }).type, 'table')
+})
+
+test('the @ datasource trigger is disposed and re-registered on a client reload', () => {
+  const { plugin } = loadClient()
+  const sources = new Map()
+  const inputTriggers = {
+    registerSource (source) {
+      const key = source.trigger + source.name
+      if (sources.has(key)) throw new Error(`slash source "${key}" is already registered`)
+      sources.set(key, source)
+      return () => { if (sources.get(key) === source) sources.delete(key) }
+    },
+  }
+  const first = applyPlugin(plugin, { inputTriggers })
+  assert.deepEqual([...sources.keys()], ['@数据源'])
+  for (const cleanup of first.__effects) cleanup()
+  assert.equal(sources.size, 0, 'disposing the plugin must release the root input-trigger source')
+
+  const second = applyPlugin(plugin, { inputTriggers })
+  assert.deepEqual([...sources.keys()], ['@数据源'])
+  for (const cleanup of second.__effects) cleanup()
+  assert.equal(sources.size, 0)
+})
+
+test('browser file import uploads raw bytes instead of a base64 JSON body', async () => {
+  const calls = []
+  const fetchOverride = async (url, options) => {
+    calls.push({ url, options })
+    return { ok: true, status: 201, text: async () => JSON.stringify({ datasource: { id: 'big-1' } }) }
+  }
+  const { plugin } = loadClient({ fetchOverride })
+  const file = { name: 'data_all.csv', type: 'text/csv', size: 9 * 1024 * 1024 }
+  const result = await plugin.__pure.importDatasourceFile(file, { name: '大文件', options: { delimiter: ',' } })
+  assert.equal(result.datasource.id, 'big-1')
+  assert.equal(calls.length, 1)
+  const url = new URL(calls[0].url, 'http://localhost')
+  assert.equal(url.pathname, '/api/xcharts-canvas/datasources/upload')
+  assert.equal(url.searchParams.get('name'), '大文件')
+  assert.equal(url.searchParams.get('filename'), 'data_all.csv')
+  assert.deepEqual(JSON.parse(url.searchParams.get('options')), { delimiter: ',' })
+  assert.equal(calls[0].options.method, 'POST')
+  assert.equal(calls[0].options.body, file)
+  assert.equal(calls[0].options.headers['content-type'], 'application/octet-stream')
+})
+
+test('adding a result to a canvas leaves a persistent receipt and opens the new card', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-add-receipt-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  const canvas = store.createCanvas({ name: '销售总览' })
+  const data = new DataStore(dir)
+  const source = await data.import({ name: '销售明细', filename: 'sales.csv', content_base64: Buffer.from('month,amount\nJan,10\nFeb,20\n').toString('base64') })
+  const host = hostAdapter(store)
+  const { plugin } = loadClient({ fetchOverride: host.fetchOverride })
+  const openedPanels = []
+  const page = applyPlugin(plugin, { layout: { selectPanel: id => openedPanels.push(id) } })
+  const DataSourceSlot = page.__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
+  const CanvasSlot = page.__slots.main.find(entry => entry.meta.key === 'xcharts-canvas').component
+  const renderDataSources = () => renderToString(React.createElement(DataSourceSlot, { locale: 'zh' }))
+  const refresh = async () => { await flushEffects(); renderDataSources(); await flushEffects() }
+
+  renderDataSources(); await flushEffects(); renderDataSources(); await flushEffects()
+  await renderedElements.find(el => el.props['data-xc-select-datasource'] === source.id).props.onClick()
+  await refresh()
+  await renderedElements.find(el => el.props['data-xc-run-query']).props.onClick()
+  await refresh(); renderDataSources()
+  assert.ok(renderedElements.find(el => el.props['data-xc-add-to-canvas']), 'the auto-opened result exposes the canvas action')
+
+  await renderedElements.find(el => el.props['data-xc-add-to-canvas']).props.onClick()
+  await refresh()
+  const target = renderedElements.find(el => el.props['data-xc-target-canvas'] === canvas.id)
+  assert.ok(target, 'the dialog lists the target canvas')
+  assert.equal(target.props['aria-checked'], true, 'the last/first canvas is preselected')
+  const confirm = renderedElements.find(el => el.props['data-xc-confirm-add'])
+  assert.equal(confirm.props.disabled, false)
+  await confirm.props.onClick()
+  await refresh()
+
+  const cards = store.getCanvas(canvas.id).cards
+  assert.equal(cards.length, 1)
+  const receipt = renderedElements.find(el => el.props['data-xc-added-receipt'])
+  assert.ok(receipt, 'the result keeps a persistent receipt after the toast is gone')
+  assert.ok(String(receipt.children.join('')).includes('销售总览'))
+  assert.ok(String(receipt.props.title).includes('并定位新卡片'))
+  await receipt.props.onClick()
+  assert.deepEqual(openedPanels, ['xcharts-canvas'])
+
+  renderToString(React.createElement(CanvasSlot, { locale: 'zh' }))
+  for (let i = 0; i < 4; i++) { await flushEffects(); renderToString(React.createElement(CanvasSlot, { locale: 'zh' })) }
+  const canvasHtml = renderToString(React.createElement(CanvasSlot, { locale: 'zh' }))
+  assert.ok(renderedElements.find(el => el.props['data-xc-card'] === cards[0].id), 'the opened canvas shows the added card')
+  assert.equal(canvasHtml.includes('目标卡片已不存在'), false)
+})
+
+test('with no canvas the add action explains the next step instead of disabling silently', async t => {
+  const env = await mountDataSourcePage()
+  t.after(env.cleanup)
+  await renderedElements.find(el => el.props['data-xc-run-query']).props.onClick()
+  env.render(); await flushEffects(); env.render(); await flushEffects()
+  const add = renderedElements.find(el => el.props['data-xc-add-to-canvas'])
+  assert.ok(add, 'a result still offers the add action')
+  assert.equal(add.props.disabled, false, 'the action is clickable so it can explain the missing canvas')
+  await add.props.onClick()
+  env.render(); await flushEffects(); env.render()
+  assert.ok(env.render().includes('目前没有可选画布，请先在分析画布页面创建一个画布。'))
+})
+
+test('a failed query keeps the last successful result visible for comparison', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-query-failure-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  const data = new DataStore(dir)
+  const source = await data.import({ name: '重试数据源', filename: 'retry.csv', content_base64: Buffer.from('k,v\na,1\nb,2\n').toString('base64') })
+  const host = hostAdapter(store)
+  let failNext = false
+  const fetchOverride = async (url, options = {}) => {
+    if (failNext && String(url).endsWith('/query') && (options.method || 'GET') === 'POST') {
+      failNext = false
+      return { ok: false, status: 500, text: async () => JSON.stringify({ error: 'boom' }) }
+    }
+    return host.fetchOverride(url, options)
+  }
+  const { plugin } = loadClient({ fetchOverride })
+  const page = applyPlugin(plugin)
+  const Page = page.__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
+  const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+  render(); await flushEffects(); render(); await flushEffects()
+  await renderedElements.find(el => el.props['data-xc-select-datasource'] === source.id).props.onClick()
+  render(); await flushEffects(); render(); await flushEffects()
+  await renderedElements.find(el => el.props['data-xc-run-query']).props.onClick()
+  render(); await flushEffects(); render(); await flushEffects()
+  assert.equal(renderedElements.find(el => el.props['data-xc-query-status']).props['data-xc-query-status'], 'complete')
+  assert.ok(renderedElements.find(el => el.props['data-xc-add-to-canvas']), 'first success exposes the result actions')
+
+  failNext = true
+  await renderedElements.find(el => el.props['data-xc-run-query']).props.onClick()
+  render(); await flushEffects(); render(); await flushEffects()
+  const status = renderedElements.find(el => el.props['data-xc-query-status'])
+  assert.equal(status.props['data-xc-query-status'], 'error')
+  assert.match(status.children.flat(Infinity).map(part => part && part.children ? part.children.join('') : part).filter(Boolean).join(' '), /仍显示上一次成功的结果/)
+  assert.ok(renderedElements.find(el => el.props['data-xc-query-retry']), 'the error still offers retry')
+  assert.ok(renderedElements.find(el => el.props['data-xc-add-to-canvas']), 'the previous result and its actions stay available')
+  assert.ok(renderedElements.find(el => el.props['data-xc-table-tools'] === 'result'), 'the previous result table is still rendered')
 })

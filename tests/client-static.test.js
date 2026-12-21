@@ -748,8 +748,9 @@ test('the result dialog offers table, chart and KPI cards with kind-specific col
   // The submitted body only carries the fields that kind needs.
   assert.match(CLIENT, /if \(addCard\.type === 'chart'\) \{ body\.chart_type = addCard\.chartType; body\.x = addCard\.x; body\.y = addCard\.y \}/)
   assert.match(CLIENT, /if \(addCard\.type === 'kpi'\) body\.y = addCard\.y/)
-  // A failed query keeps its configuration and returns focus to the action.
-  assert.match(CLIENT, /requestAnimationFrame\(\(\) => runQueryRef\.current\?\.focus\(\)\)/)
+  // A failed query keeps its configuration and returns focus to the action
+  // when the host/ref shim implements focus (non-DOM test stands may not).
+  assert.match(CLIENT, /requestAnimationFrame\(\(\) => runQueryRef\.current\?\.focus\?\.\(\)\)/)
 })
 
 test('quiet chrome: hover-only card tools, provenance behind the menu, grouped toolbar, selection bars', () => {
@@ -894,3 +895,12 @@ test('a card no longer clips its own popups', () => {
   assert.match(card[0], /backdropFilter: 'var\(--dsw-menu-backdrop-filter/)
 })
 
+
+test('pending card drafts open in one dialog with prev/next switching and confirm', () => {
+  assert.match(CLIENT, /'data-xc-draft-open': true/)
+  assert.match(CLIENT, /'data-xc-draft-dialog': true/)
+  assert.match(CLIENT, /'data-xc-draft-prev': true/)
+  assert.match(CLIENT, /'data-xc-draft-next': true/)
+  assert.match(CLIENT, /'data-xc-draft-confirm': draft\.id/)
+  assert.match(CLIENT, /setDraftIndex\(index => Math\.min\(pendingDrafts\.length - 1, index \+ 1\)\)/)
+})

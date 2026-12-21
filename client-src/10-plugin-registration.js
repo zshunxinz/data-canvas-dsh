@@ -128,8 +128,8 @@
         // do not offer the trigger.
         const names = new Map()
         const registerTrigger = triggers => {
-          if (!triggers?.registerSource) return
-          triggers.registerSource({
+          if (!triggers?.registerSource) return undefined
+          return triggers.registerSource({
             trigger: '@',
             name: '数据源',
             order: 40,
@@ -154,9 +154,21 @@
             },
           })
         }
+        // `inputTriggers` owns a root registry, not a Cordis-scoped one: the
+        // returned disposer must be held by this plugin's effect. Otherwise a
+        // client HMR reload registers '@数据源' a second time and DSH rejects
+        // the whole page-plugin sync (slash source ... is already registered).
+        const attachTrigger = (scope, triggerService) => {
+          if (!triggerService?.registerSource) return
+          if (typeof scope?.effect === 'function') {
+            scope.effect(() => registerTrigger(triggerService), 'xcharts: @ datasource reference trigger')
+          } else {
+            registerTrigger(triggerService)
+          }
+        }
         const triggers = readService('inputTriggers')
-        if (triggers) registerTrigger(triggers)
-        else if (typeof ctx.inject === 'function') ctx.inject(['inputTriggers'], scoped => registerTrigger(scoped.get?.('inputTriggers') || scoped.inputTriggers))
+        if (triggers) attachTrigger(ctx, triggers)
+        else if (typeof ctx.inject === 'function') ctx.inject(['inputTriggers'], scoped => attachTrigger(scoped, scoped.get?.('inputTriggers') || scoped.inputTriggers))
 
         // The page itself: full-height content area, inside an error boundary.
         ctx.slots.inject('main', () =>
@@ -220,4 +232,4 @@
     exports.apply = plugin.apply
     // Test surface: the pure helpers behind the card renderers. Exporting them
     // keeps the render stand-in honest (it tests the real code, not a copy).
-    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, toolCardArgs, toolCardResult, toolCardStatus, referenceMarker, referenceLine }
+    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine }

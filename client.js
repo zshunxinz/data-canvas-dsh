@@ -497,8 +497,16 @@ window.__ModuleLoader__.load({
 
     function localeTag (ctx) {
       try {
-        const v = ctx?.locale?.current ?? ctx?.locale?.tag ?? ctx?.locale?.get?.()
-        return typeof v === 'string' && v !== '' ? v : 'zh'
+        const service = ctx?.get?.('locale') ?? ctx?.locale
+        const snapshot = typeof service?.getLocale === 'function'
+          ? service.getLocale()
+          : typeof service?.getSnapshot === 'function'
+            ? service.getSnapshot()
+            : service?.current ?? service?.tag ?? (typeof service?.get === 'function' ? service.get() : undefined)
+        const value = typeof snapshot === 'string'
+          ? snapshot
+          : snapshot?.active ?? snapshot?.locale ?? snapshot?.tag ?? snapshot?.current
+        return typeof value === 'string' && value !== '' ? value : 'zh'
       } catch {
         return 'zh'
       }
@@ -507,11 +515,7 @@ window.__ModuleLoader__.load({
 // ── 03-api-export.js ─────────────────────────────────────────────────────────
     // ── API helpers ─────────────────────────────────────────────────────────
 
-    async function api (path, options) {
-      const response = await fetch(`${API}${path}`, {
-        headers: { 'content-type': 'application/json' },
-        ...options,
-      })
+    async function readApiResponse (response) {
       const text = await response.text()
       let payload
       try { payload = text ? JSON.parse(text) : {} } catch { payload = { error: text } }
@@ -522,6 +526,13 @@ window.__ModuleLoader__.load({
         throw error
       }
       return payload
+    }
+
+    async function api (path, options) {
+      return readApiResponse(await fetch(`${API}${path}`, {
+        headers: { 'content-type': 'application/json' },
+        ...options,
+      }))
     }
 
     const getCapabilities = () => api('/capabilities')
@@ -539,6 +550,39 @@ window.__ModuleLoader__.load({
     const renameSavedResult = (id, title) => api(`/results/${id}/rename`, { method: 'PATCH', body: JSON.stringify({ title }) })
     const addResultToCanvas = (resultId, body) => api(`/results/${resultId}/canvas`, { method: 'POST', body: JSON.stringify(body) })
     const importDatasource = input => api('/datasources', { method: 'POST', body: JSON.stringify(input) })
+    function fileBase64 (file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
+        reader.onerror = () => reject(new Error('文件读取失败'))
+        reader.readAsDataURL(file)
+      })
+    }
+    /**
+     * Upload the file as raw bytes: no base64 33% expansion and no JSON body
+     * limit meant for metadata. Older hosts without the upload route fall back
+     * to the original JSON+base64 path.
+     */
+    async function importDatasourceFile (file, input = {}) {
+      const filename = input.filename || file.name || ''
+      const name = input.name || filename.replace(/\.[^.]+$/, '')
+      let query = `name=${encodeURIComponent(name)}&filename=${encodeURIComponent(filename)}`
+      if (input.options && Object.keys(input.options).length) query += `&options=${encodeURIComponent(JSON.stringify(input.options))}`
+      const response = await fetch(`${API}/datasources/upload?${query}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        body: file,
+      })
+      if (response.status === 404 || response.status === 405) {
+        const content_base64 = await fileBase64(file)
+        return importDatasource({
+          name, filename, content_base64,
+          ...(input.options && Object.keys(input.options).length ? { options: input.options } : {}),
+          source: { type: 'browser_upload', filename },
+        })
+      }
+      return readApiResponse(response)
+    }
     const testDatabaseConnection = input => api('/datasources/test-connection', { method: 'POST', body: JSON.stringify(input) })
     const createDatabaseSource = input => api('/datasources/database', { method: 'POST', body: JSON.stringify(input) })
     const updateDatabaseSecret = (id, password) => api(`/datasources/${id}/secret`, { method: 'PATCH', body: JSON.stringify({ password }) })
@@ -2170,12 +2214,13 @@ window.__ModuleLoader__.load({
      */
     function normalizeOption (option) {
       if (!option || typeof option !== 'object') return option
-      const type = Array.isArray(option.series) ? option.series[0]?.type : null
+      const series = Array.isArray(option.series) ? option.series : []
+      const first = series[0] || null
+      const type = first?.type || null
       const needsAxes = type === 'line' || type === 'bar'
       if (!needsAxes || (option.xAxis && option.yAxis)) return option
 
       // Category labels: prefer the first series' [label, value] pairs.
-      const first = Array.isArray(option.series) ? option.series[0] : null
       const labels = []
       if (Array.isArray(first?.data)) {
         for (const item of first.data) {
@@ -2197,27 +2242,55 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * ECharts requires a visualMap for heatmap series; an option without one
+     * throws ("Heatmap must use with visualMap") and the card would silently
+     * fall back to the bar sketch. Fill in a neutral gradient so the chart
+     * still renders the data.
+     */
+    function normalizeVisualMap (option) {
+      if (!option || typeof option !== 'object') return option
+      const series = Array.isArray(option.series) ? option.series : []
+      const hasHeatmap = series.some(item => item && item.type === 'heatmap')
+      if (!hasHeatmap || option.visualMap) return option
+      return {
+        ...option,
+        visualMap: {
+          min: 0, max: 'auto', calculable: false, orient: 'horizontal',
+          left: 'center', bottom: 0, itemHeight: 60, itemWidth: 10,
+          textStyle: { fontSize: 10 },
+        },
+      }
+    }
+
+    /**
      * Canvas-level chart defaults layered onto every card option (theme-aware).
      *
      * grid: tight margins — cards are small, the ECharts default (2.5%/3%+
      * 25px) wastes a fifth of a 300px card. Line charts: horizontal splitLine
      * off — at card scale the grid lines compete with the series stroke. The
      * user's own grid/xAxis settings always win (they spread after).
+     *
+     * Arrays are preserved: ECharts accepts `xAxis: [{...}]`, and spreading an
+     * array into an object turned it into {"0": …}, which threw
+     * `xAxis "0" not found` and dropped the card to the sketch.
      */
     function applyChartDefaults (option) {
       if (!option || typeof option !== 'object') return option
-      const type = Array.isArray(option.series) ? option.series[0]?.type : null
-      const isLine = type === 'line'
+      const series = Array.isArray(option.series) ? option.series : []
+      const isLine = series[0]?.type === 'line'
+      const mergeAxis = axis => {
+        if (Array.isArray(axis)) return axis
+        if (!axis || typeof axis !== 'object') return axis
+        return isLine ? { splitLine: { show: false }, ...axis } : axis
+      }
       return {
         ...option,
         grid: {
           left: 8, right: 8, top: isLine ? 10 : 12, bottom: isLine ? 4 : 6,
           containLabel: true,
-          ...(option.grid || {}),
+          ...(Array.isArray(option.grid) || !option.grid ? {} : option.grid),
         },
-        xAxis: isLine
-          ? { splitLine: { show: false }, ...(option.xAxis || {}) }
-          : (option.xAxis || undefined),
+        xAxis: mergeAxis(option.xAxis),
       }
     }
 
@@ -2314,7 +2387,7 @@ window.__ModuleLoader__.load({
         const chart = chartRef.current
         if (!chart || !option) return
         try {
-          chart.setOption(applyChartDefaults(normalizeOption(option)), true)
+          chart.setOption(applyChartDefaults(normalizeVisualMap(normalizeOption(option))), true)
         } catch (error) {
           // A malformed agent-supplied option must degrade to the sketch, not
           // crash the workspace.
@@ -2505,7 +2578,7 @@ window.__ModuleLoader__.load({
             ? h('div', {
               style: {
                 marginTop: '4px', fontSize: '11px',
-                color: good ? 'var(--dsw-alias-state-success-label, #16a34a)' : 'var(--dsw-alias-state-critical-label, #dc2626)',
+                color: good ? 'var(--dsw-alias-state-success-primary, #16a34a)' : 'var(--dsw-alias-state-error-primary, #dc2626)',
               },
             },
             `${delta > 0 ? '+' : ''}${delta}${dir === 'up' ? ' ↑' : ' ↓'}`,
@@ -2544,7 +2617,7 @@ window.__ModuleLoader__.load({
       if (card.type === 'code') {
         return h('pre', {
           style: {
-            margin: 0, fontFamily: 'var(--dsw-font-family-code, monospace)', fontSize: '11px',
+            margin: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: '11px',
             lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflow: 'auto',
           },
         }, [
@@ -2821,6 +2894,12 @@ window.__ModuleLoader__.load({
      */
     function Dialog ({ title, onClose, children, footer, large = false, closeLabel = '关闭', initialFocus, width, height }) {
       const ref = useRef(null)
+      // Keep the latest onClose without re-running the focus effect: an inline
+      // arrow passed by the parent changes identity every render, and tying the
+      // effect to it re-focused the first control on every keystroke (typing in
+      // the draft "修改意见" box lost focus; clicking it bounced to 筛选).
+      const onCloseRef = useRef(onClose)
+      onCloseRef.current = onClose
       useEffect(() => {
         const previous = document.activeElement
         const first = (initialFocus && ref.current?.querySelector?.(initialFocus))
@@ -2828,7 +2907,7 @@ window.__ModuleLoader__.load({
           || ref.current?.querySelector?.('button, input, select, textarea, [role="combobox"]')
         first?.focus?.()
         const onKey = event => {
-          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() }
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCloseRef.current() }
           if (event.key === 'Tab') {
             const nodes = [...(ref.current?.querySelectorAll?.('button:not(:disabled), input, select, textarea, [tabindex="0"]') || [])]
             if (!nodes.length) return
@@ -2838,7 +2917,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKey)
         return () => { window.removeEventListener('keydown', onKey); previous?.focus?.() }
-      }, [onClose, initialFocus])
+      }, [initialFocus])
       return h('div', { style: DIALOG.overlay,
         onPointerDown: e => { if (e.target === e.currentTarget) onClose() } },
       h('section', { ref, role: 'dialog', 'aria-modal': true, 'aria-label': title, style: DIALOG.panel(large, width, height) },
@@ -4021,6 +4100,9 @@ window.__ModuleLoader__.load({
       const creatingRef = useRef(false)
       const [sourceCard, setSourceCard] = useState(null)
       const [pendingDrafts, setPendingDrafts] = useState([])
+      const [draftDialogOpen, setDraftDialogOpen] = useState(false)
+      const [draftIndex, setDraftIndex] = useState(0)
+      const draftCountRef = useRef(0)
       const [draftActionId, setDraftActionId] = useState(null)
       const [draftActionError, setDraftActionError] = useState('')
       const draftMutationRef = useRef(0)
@@ -4150,6 +4232,28 @@ window.__ModuleLoader__.load({
         return drafts
       }, [])
 
+      // 新预览出现时自动打开大弹窗；用户关闭后同一批不重复弹。
+      useEffect(() => {
+        const count = pendingDrafts.length
+        if (count > 0 && draftCountRef.current === 0) {
+          setDraftIndex(0)
+          setDraftDialogOpen(true)
+        }
+        draftCountRef.current = count
+        if (count === 0) setDraftDialogOpen(false)
+      }, [pendingDrafts.length])
+      useEffect(() => {
+        if (pendingDrafts.length && draftIndex >= pendingDrafts.length) setDraftIndex(pendingDrafts.length - 1)
+      }, [pendingDrafts.length, draftIndex])
+      useEffect(() => {
+        if (!draftDialogOpen) return
+        const onKey = event => {
+          if (event.key === 'ArrowLeft') setDraftIndex(index => Math.max(0, index - 1))
+          if (event.key === 'ArrowRight') setDraftIndex(index => Math.min(pendingDrafts.length - 1, index + 1))
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [draftDialogOpen, pendingDrafts.length])
       const onDraftAction = useCallback(async (draft, action) => {
         if (draftActionId !== null) return
         draftMutationRef.current++
@@ -4988,37 +5092,64 @@ window.__ModuleLoader__.load({
         if (card.type === 'kpi') return JSON.stringify(card.presentation_spec || {}, null, 2)
         return String(card.text_content || '').slice(0, 2400) + (card.text_truncated ? '\n…' : '')
       }
-      const pendingDraftPanel = h(Fragment, null,
-        draftFeedbackNotice ? h('div', { role: 'status', 'aria-live': 'polite' }, draftFeedbackNotice) : null,
-        draftActionError ? h('div', { role: 'alert', style: S.errorBox }, draftActionError) : null,
-        pendingDrafts.length ? h('section', {
-        role: 'region', 'aria-label': '待确认卡片预览', 'data-xc-pending-drafts': true,
-        style: { flex: '0 0 auto', maxHeight: '38vh', overflowY: 'auto', marginBottom: '8px', padding: '10px 12px', border: '1px solid var(--dsw-alias-border-l1, #8884)', borderRadius: '8px', background: 'var(--dsw-alias-surface-l1, rgba(127,127,127,.06))' },
+      const draftEntry = pendingDrafts.length ? h('div', {
+        'data-xc-pending-drafts': true,
+        style: { ...S.row, flex: '0 0 auto', marginBottom: '8px', padding: '6px 10px', border: '1px solid var(--dsw-alias-border-l1, #8884)', borderRadius: '8px' },
       },
-      h('strong', { style: { display: 'block', marginBottom: '8px' } }, `待确认的卡片（${pendingDrafts.length}）`),
-      draftActionError ? h('div', { role: 'alert', style: { ...S.errorBox, marginBottom: '8px' } }, draftActionError) : null,
-      ...pendingDrafts.map(draft => {
-        const card = draft.card || {}
-        const source = card.source || {}
-        const target = canvases.find(item => item.id === draft.canvas_id)?.name || draft.canvas_name || draft.canvas_id
-        return h('article', {
-          key: draft.id, 'data-xc-draft-preview': draft.id,
-          style: { padding: '8px 0', borderTop: '1px solid var(--dsw-alias-border-l1, #8884)' },
-        },
-        h('div', { style: S.row },
-          h('strong', null, card.title || '未命名卡片'),
-          h('span', { style: S.mutedSmall }, `${t(`card.${card.type || 'chart'}`)}${card.chart_type ? ` · ${card.chart_type}` : ''}`),
-          h('span', { style: { ...S.mutedSmall, marginLeft: 'auto' } }, `目标画布：${target} · ${draft.operation === 'update' ? '更新已有卡片' : '新增卡片'}`)),
-        h('div', { style: { ...S.mutedSmall, marginTop: '4px', overflowWrap: 'anywhere' } },
-          `数据集：${source.dataset || '无外部数据源'} · 查询：${source.query || '未提供'} · 备注：${source.note || card.note || '无'}`),
-        ['chart', 'table', 'kpi'].includes(card.type) ? h('div', { 'aria-label': '卡片样本预览（仅部分数据）', style: { height: 180, overflow: 'auto' } }, h(CardBody, { card, t, theme })) : null,
-        h('pre', { style: { margin: '6px 0', padding: '8px', maxHeight: '140px', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', borderRadius: '4px', background: 'rgba(127,127,127,.08)', fontSize: '11px' } }, draftPreviewContent(card)),
-        h('label', { style: { display: 'block', marginTop: 6 } }, '修改意见', h('textarea', { 'aria-label': `修改意见：${card.title || '未命名卡片'}`, value: draftFeedback[draft.id] || '', disabled: draftActionId !== null, onChange: event => setDraftFeedback(current => ({ ...current, [draft.id]: event.target.value })), style: { width: '100%', boxSizing: 'border-box', background: 'var(--dsw-alias-bg-base)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l1)' } })),
-        h('div', { style: S.row },
-          h('button', { type: 'button', style: S.btn, 'data-xc-draft-revise': draft.id, disabled: draftActionId !== null || !draftFeedback[draft.id]?.trim(), onClick: () => requestDraftRevision(draft) }, '复制修改请求并取消旧预览'),
-          h('button', { type: 'button', style: S.btnPrimary, disabled: draftActionId !== null, 'data-xc-draft-confirm': draft.id, onClick: () => onDraftAction(draft, 'confirm') }, draftActionId === draft.id ? '处理中…' : draft.operation === 'update' ? '确认并更新' : '确认并添加'),
-          h('button', { type: 'button', style: S.btn, disabled: draftActionId !== null, 'data-xc-draft-cancel': draft.id, onClick: () => onDraftAction(draft, 'cancel') }, '取消')))
-      })) : null)
+      h('button', { type: 'button', style: S.btnPrimary, 'data-xc-draft-open': true, onClick: () => setDraftDialogOpen(true) }, `待确认卡片（${pendingDrafts.length}）`),
+      h('span', { style: S.mutedSmall }, '预览并确认后才会写入画布')) : null
+      const draftDialog = draftDialogOpen && pendingDrafts.length
+        ? (() => {
+            const draft = pendingDrafts[Math.min(draftIndex, pendingDrafts.length - 1)]
+            const card = draft.card || {}
+            const source = card.source || {}
+            const target = canvases.find(item => item.id === draft.canvas_id)?.name || draft.canvas_name || draft.canvas_id
+            const busy = draftActionId !== null
+            return h(Dialog, {
+              title: `待确认卡片（${pendingDrafts.length}）`,
+              onClose: () => setDraftDialogOpen(false), closeLabel: t('canvas.close'), large: true, width: 'min(1100px, 96vw)',
+            },
+            h('div', { 'data-xc-draft-dialog': true, style: { display: 'flex', flexDirection: 'column', gap: '10px', minHeight: 0 } },
+              h('div', { style: S.row },
+                h('button', { type: 'button', style: S.btn, 'data-xc-draft-prev': true, disabled: draftIndex <= 0, onClick: () => setDraftIndex(index => Math.max(0, index - 1)) }, '上一张'),
+                h('span', { style: S.mutedSmall }, `${draftIndex + 1} / ${pendingDrafts.length}`),
+                h('strong', { 'data-xc-draft-title': draft.id, style: { marginLeft: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '42%' } }, card.title || '未命名卡片'),
+                h('button', { type: 'button', style: S.btn, 'data-xc-draft-next': true, disabled: draftIndex >= pendingDrafts.length - 1, onClick: () => setDraftIndex(index => Math.min(pendingDrafts.length - 1, index + 1)) }, '下一张'),
+                h('span', { style: { marginLeft: 'auto', ...S.mutedSmall } }, `${t(`card.${card.type || 'chart'}`)}${card.chart_type ? ' · ' + card.chart_type : ''} · 目标画布：${target} · ${draft.operation === 'update' ? '更新已有卡片' : '新增卡片'}`)),
+              h('div', { style: { ...S.mutedSmall, overflowWrap: 'anywhere' } }, `数据集：${source.dataset || '无外部数据源'} · 查询：${source.query || '未提供'} · 备注：${source.note || card.note || '无'}`),
+              // 图表必须拿到确定的高度：EChart 用 width/height:100% + ResizeObserver，
+              // 在弹窗里若容器高度是 auto，热力图/柱状图会塌缩成一条或被回退成草图。
+              h('div', {
+                'data-xc-draft-preview-body': true,
+                style: {
+                  flex: '0 0 auto',
+                  display: 'flex', flexDirection: 'column',
+                  height: card.type === 'chart' ? 'min(56vh, 420px)' : 'auto',
+                  minHeight: card.type === 'chart' ? '240px' : 'auto',
+                  maxHeight: '56vh', overflow: 'auto',
+                  position: 'relative',
+                  border: '1px solid var(--dsw-alias-border-l1, #8884)', borderRadius: '8px',
+                },
+              },
+                h(CardBody, { card, t, theme }),
+                ['text', 'code'].includes(card.type) ? h('pre', { 'data-xc-draft-text': draft.id, style: { margin: 0, padding: '10px', maxHeight: '32vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '12px', lineHeight: 1.6 } }, String(card.text_content || '').slice(0, 2400) + (card.text_truncated ? '\n…' : '')) : null),
+              draftActionError ? h('div', { role: 'alert', style: S.errorBox }, draftActionError) : null,
+              h('label', { style: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' } }, '修改意见（可选）',
+                h('textarea', {
+                  'aria-label': `修改意见：${card.title || '未命名卡片'}`, value: draftFeedback[draft.id] || '', disabled: busy, rows: 2,
+                  onChange: event => setDraftFeedback(current => ({ ...current, [draft.id]: event.target.value })),
+                  style: { width: '100%', boxSizing: 'border-box', resize: 'vertical', background: 'var(--dsw-alias-bg-base)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l1)' },
+                })),
+              h('div', { style: S.row },
+                h('button', { type: 'button', style: S.btn, 'data-xc-draft-revise': draft.id, disabled: busy || !draftFeedback[draft.id]?.trim(), onClick: () => requestDraftRevision(draft) }, '请模型修改'),
+                h('span', { style: { flex: '1 1 auto' } }),
+                h('button', { type: 'button', style: S.btn, disabled: busy, 'data-xc-draft-cancel': draft.id, onClick: () => onDraftAction(draft, 'cancel') }, '取消这张'),
+                h('button', { type: 'button', style: S.btnPrimary, disabled: busy, 'data-xc-draft-confirm': draft.id, onClick: () => onDraftAction(draft, 'confirm') }, busy ? '处理中…' : draft.operation === 'update' ? '确认并更新' : '确认并添加'))))
+          })()
+        : null
+      const pendingDraftPanel = h(Fragment, null,
+        draftFeedbackNotice ? h('div', { role: 'status', 'aria-live': 'polite', style: { ...S.mutedSmall, marginBottom: '6px' } }, draftFeedbackNotice) : null,
+        draftEntry, draftDialog)
 
       if (status === 'loading') return h('div', { style: S.muted }, t('canvas.loading'))
       if (status === 'error') {
@@ -6139,6 +6270,11 @@ window.__ModuleLoader__.load({
     }
 
     const PANE_WIDTH_KEY = 'xc-datasource-query-pane-width'
+    const LAST_CANVAS_KEY = 'xc-datasource-target-canvas'
+
+    function lastCanvasTarget () {
+      try { return window.localStorage?.getItem(LAST_CANVAS_KEY) || '' } catch { return '' }
+    }
 
     const DATASOURCE_UI_CSS = `
       .xc-ds-page .xc-ds-table-scroll{scrollbar-width:thin;scrollbar-gutter:stable}
@@ -6193,7 +6329,7 @@ window.__ModuleLoader__.load({
       const [renameDraft, setRenameDraft] = useState('')
       const [notice, setNotice] = useState('')
       const [addDialogOpen, setAddDialogOpen] = useState(false)
-      const [canvasTargetId, setCanvasTargetId] = useState('')
+      const [canvasTargetId, setCanvasTargetId] = useState(lastCanvasTarget)
       const [queryConfig, setQueryConfig] = useState({ select: [], groups: [], filters: [], metrics: [], order: [], limit: 5000 })
       const [queryPaneOpen, setQueryPaneOpen] = useState(false)
       const [dataView, setDataView] = useState('preview')
@@ -6218,6 +6354,20 @@ window.__ModuleLoader__.load({
       const [usage, setUsage] = useState(null)
       const [sourceDialog, setSourceDialog] = useState(false)
       const [usageOpen, setUsageOpen] = useState(null)
+      // Preselect the canvas chosen last (or the first one on a fresh install).
+      // The dialog still shows this choice, so a wrong target is visible before
+      // confirming; repeated adds no longer require the same two clicks.
+      useEffect(() => {
+        if (!canvases.length) return
+        setCanvasTargetId(current => canvases.some(canvas => canvas.id === current) ? current : canvases[0].id)
+      }, [canvases])
+      function openAddedCanvas () {
+        if (!lastAddedCanvas) return
+        try {
+          return Promise.resolve(onOpenCanvas(lastAddedCanvas.id, lastAddedCanvas.cardId))
+            .catch(error => setError('打开画布失败：' + error.message))
+        } catch (error) { setError('打开画布失败：' + error.message) }
+      }
       const loadUsage = useCallback(async id => {
         if (!id) { setUsage(null); return }
         try { setUsage(await api(`/datasources/${encodeURIComponent(id)}/usage`)) } catch { setUsage(null) }
@@ -6242,7 +6392,7 @@ window.__ModuleLoader__.load({
         pushToast(
           notice, 'info', { 'data-xc-datasource-operation-status': true },
           lastAddedCanvas && onOpenCanvas
-            ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: () => { try { onOpenCanvas(lastAddedCanvas.id) } catch (openError) { setError('打开画布失败：' + openError.message) } } }, '查看画布')
+            ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas }, '查看画布')
             : null,
         )
       }, [notice])
@@ -6277,6 +6427,7 @@ window.__ModuleLoader__.load({
           setResult(page)
           setResultPage(1)
           setDataView('result')
+          setLastAddedCanvas(null)
           setQueryRun({ status: 'complete', startedAt: new Date(item.created_at).toLocaleString(), message: item.title ? `已载入保存的结果：${item.title}` : '已载入保存的结果。' })
         } catch (e) { setError('载入结果失败：' + e.message) } finally { setBusy(false) }
       }
@@ -6378,41 +6529,38 @@ window.__ModuleLoader__.load({
         try { setResult((await readDatasourceResult(result.id, (page - 1) * PAGE_SIZE, PAGE_SIZE)).result); setResultPage(page) }
         catch (e) { setError(e.message) } finally { setBusy(false) }
       }
-      const importFile = event => {
-        const file = event.target.files?.[0]
+      const importFile = async event => {
+        const input = event.target
+        const file = input.files?.[0]
         if (!file) return
-        const reader = new FileReader()
-        reader.onload = async () => {
-          try {
-            setBusy(true)
-            const base64 = String(reader.result).split(',')[1]
-            await importDatasource({ name: file.name.replace(/\.[^.]+$/, ''), filename: file.name, content_base64: base64, source: { type: 'browser_upload', filename: file.name } })
-            await refresh()
-          } catch (e) { setError(e.message) } finally { setBusy(false); event.target.value = '' }
-        }
-        reader.readAsDataURL(file)
+        setBusy(true)
+        try {
+          await importDatasourceFile(file, { name: file.name.replace(/\.[^.]+$/, ''), filename: file.name })
+          await refresh()
+        } catch (e) { setError(e.message) } finally { setBusy(false); input.value = '' }
       }
       const runSql = async sql => {
         if (!selected || busy || !sql?.trim()) return
         const startedAt = new Date().toLocaleTimeString()
         const controller = new AbortController()
         sqlAbortRef.current = controller
-        setBusy(true); setError(''); setNotice(''); setLastAddedCanvas(null); setResult(null)
+        const hadResult = Boolean(result)
+        setBusy(true); setError(''); setNotice('')
         lastRunRef.current = { kind: 'sql', sql }
         setQueryRun({ status: 'running', startedAt, message: '正在执行只读 SQL（最多 5000 行，15 秒超时）…' })
         try {
           const created = (await queryDatabaseSql(selected, { sql, limit: 5000 }, { signal: controller.signal })).result
           const firstPage = (await readDatasourceResult(created.id, 0, PAGE_SIZE)).result
-          setResult(firstPage); setResultPage(1)
+          setResult(firstPage); setResultPage(1); setDataView('result'); setLastAddedCanvas(null)
           setQueryRun({ status: 'complete', startedAt, message: `SQL 完成：${(created.total_rows ?? 0).toLocaleString()} 行 · ${created.duration_ms ?? 0} ms${created.truncated ? ' · 已按上限截断' : ''}` })
           refreshHistory(selected)
         } catch (sqlError) {
           const cancelled = sqlError?.name === 'AbortError' || /abort/i.test(String(sqlError?.message || ''))
           if (cancelled) {
-            setQueryRun({ status: 'error', startedAt, message: '已取消这次查询' })
+            setQueryRun({ status: 'error', startedAt, message: `已取消这次查询${hadResult ? '（仍显示上一次成功的结果）' : ''}` })
           } else {
             const friendly = describeSqlError(sqlError.message)
-            setQueryRun({ status: 'error', startedAt, message: `SQL 失败：${friendly}` })
+            setQueryRun({ status: 'error', startedAt, message: `SQL 失败：${friendly}${hadResult ? '（仍显示上一次成功的结果）' : ''}` })
             setError(friendly)
           }
         } finally { sqlAbortRef.current = null; setBusy(false) }
@@ -6433,20 +6581,21 @@ window.__ModuleLoader__.load({
         catch (e) { setError(e.message); return }
         const startedAt = new Date().toLocaleTimeString()
         lastRunRef.current = { kind: 'query' }
-        setBusy(true); setError(''); setNotice(''); setLastAddedCanvas(null); setResult(null); setQueryRun({ status: 'running', startedAt, message: `正在执行结构化查询，最多保存 ${query.limit} 行。` })
+        const hadResult = Boolean(result)
+        setBusy(true); setError(''); setNotice(''); setQueryRun({ status: 'running', startedAt, message: `正在执行结构化查询，最多保存 ${query.limit} 行。` })
         try {
           const created = (await queryDatasource(selected, query)).result
           setQueryRun({ status: 'loading', startedAt, message: `查询已完成，匹配 ${created.total_rows.toLocaleString()} 行；正在载入结果分页。` })
           const firstPage = (await readDatasourceResult(created.id, 0, PAGE_SIZE)).result
-          setResult(firstPage); setResultPage(1)
+          setResult(firstPage); setResultPage(1); setDataView('result'); setLastAddedCanvas(null)
           setQueryRun({ status: 'complete', startedAt, message: `查询记录已保存：${created.total_rows.toLocaleString()} 行，${created.columns.length} 列；当前展示第 1 页，每页 ${PAGE_SIZE} 行。${created.truncated ? `结果超过 ${query.limit} 行，已按上限截取。` : ''}` })
           refreshHistory(selected)
         } catch (e) {
-          setQueryRun({ status: 'error', startedAt, message: `查询失败：${e.message}` })
+          setQueryRun({ status: 'error', startedAt, message: `查询失败：${e.message}${hadResult ? '（仍显示上一次成功的结果）' : ''}` })
           setError(e.message)
           // The configuration that failed stays intact and the primary action
           // regains focus, so a retry is one keystroke away.
-          requestAnimationFrame(() => runQueryRef.current?.focus())
+          requestAnimationFrame(() => runQueryRef.current?.focus?.())
         } finally { setBusy(false) }
       }
       const openAddDialog = () => {
@@ -6458,7 +6607,6 @@ window.__ModuleLoader__.load({
           x: columns.find(column => column.type !== 'number')?.name || columns[0]?.name || '',
           y: numeric[0]?.name || columns[0]?.name || '',
         })
-        setCanvasTargetId('')
         setAddDialogOpen(true)
       }
       const confirmAddToCanvas = async () => {
@@ -6469,10 +6617,12 @@ window.__ModuleLoader__.load({
           const body = { canvas_id: canvasTargetId, type: addCard.type, title: `${result.source_name} 查询结果` }
           if (addCard.type === 'chart') { body.chart_type = addCard.chartType; body.x = addCard.x; body.y = addCard.y }
           if (addCard.type === 'kpi') body.y = addCard.y
-          await addResultToCanvas(result.id, body)
+          const added = await addResultToCanvas(result.id, body)
+          const saved = added?.card || {}
+          try { window.localStorage?.setItem(LAST_CANVAS_KEY, canvasTargetId) } catch { /* storage is optional */ }
           setAddDialogOpen(false)
           setError('')
-          setLastAddedCanvas({ id: canvasTargetId, name: target?.name || '目标画布' })
+          setLastAddedCanvas({ id: canvasTargetId, name: target?.name || '目标画布', cardId: saved.card_id || null })
           setNotice(`已将「${result.source_name} 查询结果」添加到画布「${target?.name || '目标画布'}」。`)
         } catch (e) { setError(e.message) } finally { setBusy(false) }
       }
@@ -6680,9 +6830,14 @@ window.__ModuleLoader__.load({
           h('div', { role: 'tablist', 'aria-label': '数据视图', 'data-xc-data-tabs': 'true', style: { display: 'flex', alignItems: 'center', gap: 4 } },
             h('button', { type: 'button', role: 'tab', 'aria-selected': dataView === 'preview', 'data-xc-data-tab': 'preview', style: tabStyle(dataView === 'preview'), onClick: () => setDataView('preview') }, '原始数据'),
             h('button', { type: 'button', role: 'tab', 'aria-selected': dataView === 'result', 'data-xc-data-tab': 'result', style: tabStyle(dataView === 'result'), onClick: () => setDataView('result') }, '查询结果')),
+          lastAddedCanvas ? h('button', {
+            type: 'button', style: S.btn, 'data-xc-added-receipt': true,
+            'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas,
+            title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
+          }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null,
           h('span', { style: { flex: 1, minWidth: '4px' } }),
           dataView === 'result' ? h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, onClick: () => { referenceResult() }, disabled: busy }, '在对话中使用') : null,
-          dataView === 'result' ? h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, onClick: openAddDialog, disabled: busy || !canvases.length }, '添加到画布…') : null)
+          dataView === 'result' ? h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, onClick: openAddDialog, disabled: busy }, '添加到画布…') : null)
         : null
       // A stored result only needs its own line when its query is no longer the
       // one configured in the pane (the user edited after running it).
@@ -6697,7 +6852,12 @@ window.__ModuleLoader__.load({
             queryLog,
             null),
           h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, disabled: busy, onClick: () => { referenceResult() } }, '在对话中使用'),
-          h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, disabled: busy || !canvases.length, onClick: openAddDialog }, '添加到画布…'))
+          h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, disabled: busy, onClick: openAddDialog }, '添加到画布…'),
+          lastAddedCanvas ? h('button', {
+            type: 'button', style: S.btn, 'data-xc-added-receipt': true,
+            'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas,
+            title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
+          }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null)
         : queryLog
       const detailView = detail ? h('div', { style: { display: 'flex', minWidth: 0, minHeight: 0, flex: 1, position: 'relative' } },
         h('div', { 'data-xc-data-main': true, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' } },
@@ -6827,8 +6987,8 @@ window.__ModuleLoader__.load({
             ? h('div', { style: { display: 'flex' } }, columnSelect('数值列', addCard.y, addNumeric.length ? addNumeric : addColumns, value => setAddCard(current => ({ ...current, y: value }))))
             : null,
           h('div', { style: { ...S.mutedSmall, 'data-xc-add-hint': true } }, addHint),
-          canvases.length ? h('div', { role: 'radiogroup', 'aria-label': '目标画布', style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '38vh', overflow: 'auto' } }, canvases.map(canvas => h('button', { key: canvas.id, type: 'button', role: 'radio', 'aria-checked': canvasTargetId === canvas.id, onClick: () => setCanvasTargetId(canvas.id), style: { display: 'flex', alignItems: 'center', gap: 10, padding: 10, textAlign: 'left', border: `1px solid ${canvasTargetId === canvas.id ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l1, #8884)'}`, borderRadius: 8, background: canvasTargetId === canvas.id ? 'color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)' : 'transparent', color: 'inherit', cursor: 'pointer' } }, h('span', { 'aria-hidden': true }, canvasTargetId === canvas.id ? '◉' : '○'), h('span', null, h('div', { style: { fontWeight: 600 } }, canvas.name), h('div', { style: S.mutedSmall }, `${canvas.card_count ?? 0} 张卡片`))))): h('div', { style: S.muted }, '目前没有可选画布，请先在分析画布页面创建一个画布。'),
-          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 } }, h('button', { type: 'button', style: S.btn, onClick: () => setAddDialogOpen(false), disabled: busy }, '取消'), h('button', { type: 'button', style: S.btnPrimary, onClick: confirmAddToCanvas, disabled: busy || !canvasTargetId || !addReady }, busy ? '添加中…' : '确认添加')))) : null
+          canvases.length ? h('div', { role: 'radiogroup', 'aria-label': '目标画布', style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '38vh', overflow: 'auto' } }, canvases.map(canvas => h('button', { key: canvas.id, type: 'button', role: 'radio', 'aria-checked': canvasTargetId === canvas.id, 'data-xc-target-canvas': canvas.id, onClick: () => setCanvasTargetId(canvas.id), style: { display: 'flex', alignItems: 'center', gap: 10, padding: 10, textAlign: 'left', border: `1px solid ${canvasTargetId === canvas.id ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l1, #8884)'}`, borderRadius: 8, background: canvasTargetId === canvas.id ? 'color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)' : 'transparent', color: 'inherit', cursor: 'pointer' } }, h('span', { 'aria-hidden': true }, canvasTargetId === canvas.id ? '◉' : '○'), h('span', null, h('div', { style: { fontWeight: 600 } }, canvas.name), h('div', { style: S.mutedSmall }, `${canvas.card_count ?? 0} 张卡片`))))): h('div', { style: S.muted }, '目前没有可选画布，请先在分析画布页面创建一个画布。'),
+          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 } }, h('button', { type: 'button', style: S.btn, onClick: () => setAddDialogOpen(false), disabled: busy }, '取消'), h('button', { type: 'button', style: S.btnPrimary, 'data-xc-confirm-add': true, onClick: confirmAddToCanvas, disabled: busy || !canvasTargetId || !addReady }, busy ? '添加中…' : '确认添加')))) : null
       const focusTable = () => {
         const region = workspaceRef?.current?.querySelector?.('[data-xc-data-table-scroll]')
         if (region) region.focus()
@@ -6959,11 +7119,10 @@ window.__ModuleLoader__.load({
     // dispatches every wire tool name through the keyed `tool.call.toolview`
     // slot, so this registers a real card view for our own two tool names.
     //
-    // The chart comes from the CALL ARGUMENTS (`block.argsRaw`), not from the
-    // draft API: the model passes the complete ECharts option, while the draft
-    // projection deliberately trims series to 8 points for the panel's sample
-    // preview (`lib/store.js` `publicDraft`). Rendering the arguments means full
-    // fidelity with no extra request per card — and never a misleading sample.
+    // The chart comes from the CALL ARGUMENTS — DSH 0.3's structured `args`
+    // view on a settled result (with argsRaw as fallback) — not from the draft
+    // API: the model passes the complete ECharts option, so rendering the
+    // arguments keeps full fidelity with no extra request per card.
     //
     // The view is read-only and expanded: it is a look at the result, not a
     // second place to edit it. Confirming still happens in the canvas panel.
@@ -6993,22 +7152,51 @@ window.__ModuleLoader__.load({
       return null
     }
 
-    /** The dispatched arguments as a card spec; a partial or malformed prefix yields null. */
-    function toolCardArgs (block) {
+    /**
+     * Read one call's arguments as a plain object.
+     *
+     * DSH 0.3 gives settled ToolResultNode an `args: ToolArgs` view and only a
+     * nullable paired `call` head: `block.argsRaw` no longer exists there and
+     * `call` is null when the call left the loaded history window. Read the
+     * structured view first; keep argsRaw for streaming/older hosts. All
+     * readers are total, so a partial view simply yields the fields it has.
+     */
+    function readToolArgs (block) {
+      const view = block?.args
+      if (view && typeof view.value === 'function') {
+        let keys = []
+        try { if (typeof view.keys === 'function') keys = view.keys() } catch { /* use raw fallback */ }
+        const parsed = {}
+        for (const key of Array.isArray(keys) ? keys : []) {
+          let value
+          try { if (typeof view.text === 'function') value = view.text(key) } catch { /* ignore this field */ }
+          if (value === undefined) {
+            try { value = view.value(key) } catch { /* ignore this field */ }
+          }
+          if (value !== undefined) parsed[key] = value
+        }
+        if (Object.keys(parsed).length) return parsed
+      }
       const raw = typeof block?.argsRaw === 'string'
         ? block.argsRaw
         : (typeof block?.call?.argsRaw === 'string' ? block.call.argsRaw : '')
       if (!raw.trim()) return null
       try {
         const parsed = JSON.parse(raw)
-        if (!parsed || typeof parsed !== 'object') return null
-        const card = {}
-        for (const field of TOOL_CARD_FIELDS) {
-          if (parsed[field] !== undefined) card[field] = parsed[field]
-        }
-        const type = card.type || inferCardType(card)
-        return type ? { ...card, type } : null
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
       } catch { return null }
+    }
+
+    /** The dispatched arguments as a card spec; a partial or malformed prefix yields null. */
+    function toolCardArgs (block) {
+      const parsed = readToolArgs(block)
+      if (!parsed) return null
+      const card = {}
+      for (const field of TOOL_CARD_FIELDS) {
+        if (parsed[field] !== undefined) card[field] = parsed[field]
+      }
+      const type = card.type || inferCardType(card)
+      return type ? { ...card, type } : null
     }
 
     /** The settled result, parsed as JSON when it is one (our tools answer with JSON). */
@@ -7103,8 +7291,7 @@ window.__ModuleLoader__.load({
       const pending = phase === 'result' && result?.status === 'pending_confirmation'
       const [actionError, setActionError] = useState('')
       const [traceOpen, setTraceOpen] = useState(false)
-      let callArgs = {}
-      try { callArgs = JSON.parse(block?.argsRaw || block?.call?.argsRaw || '{}') } catch { /* streaming prefix */ }
+      const callArgs = readToolArgs(block) || {}
       const canvasId = result?.canvas_id || callArgs.canvas_id
       const cardId = result?.card_id || callArgs.card_id
       const sourceId = written.card?.binding?.source_id
@@ -7168,7 +7355,7 @@ window.__ModuleLoader__.load({
     // back. The agent never creates or sees a connection secret.
     const DS_TEXT = {
       'ds.addSource': '新增数据源', 'ds.sourceFile': '文件', 'ds.sourceDatabase': '数据库',
-      'ds.dropHere': '拖拽文件到此处，或点击选择', 'ds.fileTypes': '支持 CSV / TSV / XLSX / Parquet', 'ds.importing': '正在导入…',
+      'ds.dropHere': '拖拽文件到此处，或点击选择', 'ds.fileTypes': '支持 CSV / TSV / XLSX / Parquet · 单文件最大 100 MiB', 'ds.importing': '正在导入…',
       'ds.tables': '张表', 'ds.showSchema': '表结构', 'ds.hideSchema': '收起结构',
       'ds.dbType': '类型', 'ds.dbName': '名称', 'ds.dbHost': '主机', 'ds.dbPort': '端口', 'ds.dbDatabase': '数据库', 'ds.dbUser': '用户',
       'ds.dbPassword': '密码', 'ds.dbSsl': '使用 SSL', 'ds.dbTest': '测试连接', 'ds.dbTesting': '连接中…', 'ds.dbConnected': '连接成功',
@@ -7186,13 +7373,6 @@ window.__ModuleLoader__.load({
       borderRadius: RADIUS.sm, fontSize: '12px', fontWeight: 'normal', outline: 'none',
     }
 
-    function readFileBase64 (file, done, fail) {
-      const reader = new FileReader()
-      reader.onload = () => done(String(reader.result).split(',')[1] || '')
-      reader.onerror = () => fail?.(new Error('文件读取失败'))
-      reader.readAsDataURL(file)
-    }
-
     function AddSourceDialog ({ t, onClose, onSaved, onToast }) {
       const [tab, setTab] = useState('file')
       const [busy, setBusy] = useState(false)
@@ -7202,7 +7382,7 @@ window.__ModuleLoader__.load({
       const [optionsOpen, setOptionsOpen] = useState(false)
       const [options, setOptions] = useState({ encoding: 'auto', delimiter: 'auto', header_row: '' })
       const inputRef = useRef(null)
-      const importFile = (file, overrides = null) => {
+      const importFile = async (file, overrides = null) => {
         if (!file) return
         setBusy(true); setError('')
         const opts = overrides || options
@@ -7210,22 +7390,19 @@ window.__ModuleLoader__.load({
         if (opts.encoding && opts.encoding !== 'auto') parsed.encoding = opts.encoding
         if (opts.delimiter && opts.delimiter !== 'auto') parsed.delimiter = opts.delimiter
         if (opts.header_row && Number(opts.header_row) > 0) parsed.header_row = Number(opts.header_row)
-        readFileBase64(file, async base64 => {
-          try {
-            await importDatasource({
-              name: file.name.replace(/\.[^.]+$/, ''), filename: file.name, content_base64: base64,
-              ...(Object.keys(parsed).length ? { options: parsed } : {}),
-              source: { type: 'browser_upload', filename: file.name },
-            })
-            setFailedFile(null)
-            onSaved?.()
-          } catch (importError) {
-            setError(importError.message)
-            setFailedFile(file)
-            setOptionsOpen(true)
-            onToast?.('导入失败：' + importError.message, 'alert')
-          } finally { setBusy(false) }
-        }, loadError => { setBusy(false); setError(loadError.message) })
+        try {
+          await importDatasourceFile(file, {
+            name: file.name.replace(/\.[^.]+$/, ''), filename: file.name,
+            ...(Object.keys(parsed).length ? { options: parsed } : {}),
+          })
+          setFailedFile(null)
+          onSaved?.()
+        } catch (importError) {
+          setError(importError.message)
+          setFailedFile(file)
+          setOptionsOpen(true)
+          onToast?.('导入失败：' + importError.message, 'alert')
+        } finally { setBusy(false) }
       }
       const drop = event => {
         event.preventDefault(); setDragging(false)
@@ -7813,8 +7990,8 @@ window.__ModuleLoader__.load({
         // do not offer the trigger.
         const names = new Map()
         const registerTrigger = triggers => {
-          if (!triggers?.registerSource) return
-          triggers.registerSource({
+          if (!triggers?.registerSource) return undefined
+          return triggers.registerSource({
             trigger: '@',
             name: '数据源',
             order: 40,
@@ -7839,9 +8016,21 @@ window.__ModuleLoader__.load({
             },
           })
         }
+        // `inputTriggers` owns a root registry, not a Cordis-scoped one: the
+        // returned disposer must be held by this plugin's effect. Otherwise a
+        // client HMR reload registers '@数据源' a second time and DSH rejects
+        // the whole page-plugin sync (slash source ... is already registered).
+        const attachTrigger = (scope, triggerService) => {
+          if (!triggerService?.registerSource) return
+          if (typeof scope?.effect === 'function') {
+            scope.effect(() => registerTrigger(triggerService), 'xcharts: @ datasource reference trigger')
+          } else {
+            registerTrigger(triggerService)
+          }
+        }
         const triggers = readService('inputTriggers')
-        if (triggers) registerTrigger(triggers)
-        else if (typeof ctx.inject === 'function') ctx.inject(['inputTriggers'], scoped => registerTrigger(scoped.get?.('inputTriggers') || scoped.inputTriggers))
+        if (triggers) attachTrigger(ctx, triggers)
+        else if (typeof ctx.inject === 'function') ctx.inject(['inputTriggers'], scoped => attachTrigger(scoped, scoped.get?.('inputTriggers') || scoped.inputTriggers))
 
         // The page itself: full-height content area, inside an error boundary.
         ctx.slots.inject('main', () =>
@@ -7905,7 +8094,7 @@ window.__ModuleLoader__.load({
     exports.apply = plugin.apply
     // Test surface: the pure helpers behind the card renderers. Exporting them
     // keeps the render stand-in honest (it tests the real code, not a copy).
-    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, toolCardArgs, toolCardResult, toolCardStatus, referenceMarker, referenceLine }
+    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine }
 
 // ── 99-exit.js ─────────────────────────────────────────────────────────
     return module.exports

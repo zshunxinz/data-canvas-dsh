@@ -230,12 +230,13 @@
      */
     function normalizeOption (option) {
       if (!option || typeof option !== 'object') return option
-      const type = Array.isArray(option.series) ? option.series[0]?.type : null
+      const series = Array.isArray(option.series) ? option.series : []
+      const first = series[0] || null
+      const type = first?.type || null
       const needsAxes = type === 'line' || type === 'bar'
       if (!needsAxes || (option.xAxis && option.yAxis)) return option
 
       // Category labels: prefer the first series' [label, value] pairs.
-      const first = Array.isArray(option.series) ? option.series[0] : null
       const labels = []
       if (Array.isArray(first?.data)) {
         for (const item of first.data) {
@@ -257,27 +258,55 @@
     }
 
     /**
+     * ECharts requires a visualMap for heatmap series; an option without one
+     * throws ("Heatmap must use with visualMap") and the card would silently
+     * fall back to the bar sketch. Fill in a neutral gradient so the chart
+     * still renders the data.
+     */
+    function normalizeVisualMap (option) {
+      if (!option || typeof option !== 'object') return option
+      const series = Array.isArray(option.series) ? option.series : []
+      const hasHeatmap = series.some(item => item && item.type === 'heatmap')
+      if (!hasHeatmap || option.visualMap) return option
+      return {
+        ...option,
+        visualMap: {
+          min: 0, max: 'auto', calculable: false, orient: 'horizontal',
+          left: 'center', bottom: 0, itemHeight: 60, itemWidth: 10,
+          textStyle: { fontSize: 10 },
+        },
+      }
+    }
+
+    /**
      * Canvas-level chart defaults layered onto every card option (theme-aware).
      *
      * grid: tight margins — cards are small, the ECharts default (2.5%/3%+
      * 25px) wastes a fifth of a 300px card. Line charts: horizontal splitLine
      * off — at card scale the grid lines compete with the series stroke. The
      * user's own grid/xAxis settings always win (they spread after).
+     *
+     * Arrays are preserved: ECharts accepts `xAxis: [{...}]`, and spreading an
+     * array into an object turned it into {"0": …}, which threw
+     * `xAxis "0" not found` and dropped the card to the sketch.
      */
     function applyChartDefaults (option) {
       if (!option || typeof option !== 'object') return option
-      const type = Array.isArray(option.series) ? option.series[0]?.type : null
-      const isLine = type === 'line'
+      const series = Array.isArray(option.series) ? option.series : []
+      const isLine = series[0]?.type === 'line'
+      const mergeAxis = axis => {
+        if (Array.isArray(axis)) return axis
+        if (!axis || typeof axis !== 'object') return axis
+        return isLine ? { splitLine: { show: false }, ...axis } : axis
+      }
       return {
         ...option,
         grid: {
           left: 8, right: 8, top: isLine ? 10 : 12, bottom: isLine ? 4 : 6,
           containLabel: true,
-          ...(option.grid || {}),
+          ...(Array.isArray(option.grid) || !option.grid ? {} : option.grid),
         },
-        xAxis: isLine
-          ? { splitLine: { show: false }, ...(option.xAxis || {}) }
-          : (option.xAxis || undefined),
+        xAxis: mergeAxis(option.xAxis),
       }
     }
 
@@ -374,7 +403,7 @@
         const chart = chartRef.current
         if (!chart || !option) return
         try {
-          chart.setOption(applyChartDefaults(normalizeOption(option)), true)
+          chart.setOption(applyChartDefaults(normalizeVisualMap(normalizeOption(option))), true)
         } catch (error) {
           // A malformed agent-supplied option must degrade to the sketch, not
           // crash the workspace.
@@ -565,7 +594,7 @@
             ? h('div', {
               style: {
                 marginTop: '4px', fontSize: '11px',
-                color: good ? 'var(--dsw-alias-state-success-label, #16a34a)' : 'var(--dsw-alias-state-critical-label, #dc2626)',
+                color: good ? 'var(--dsw-alias-state-success-primary, #16a34a)' : 'var(--dsw-alias-state-error-primary, #dc2626)',
               },
             },
             `${delta > 0 ? '+' : ''}${delta}${dir === 'up' ? ' ↑' : ' ↓'}`,
@@ -604,7 +633,7 @@
       if (card.type === 'code') {
         return h('pre', {
           style: {
-            margin: 0, fontFamily: 'var(--dsw-font-family-code, monospace)', fontSize: '11px',
+            margin: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: '11px',
             lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflow: 'auto',
           },
         }, [

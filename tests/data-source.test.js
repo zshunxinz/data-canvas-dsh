@@ -11,6 +11,7 @@ import { createApiHandler } from '../lib/routes.js'
 import vm from 'node:vm'
 import { queryTable } from '../lib/data-query.js'
 import { dataToolDefinitions } from '../lib/data-tools.js'
+import { LIMITS } from '../lib/data-parser.js'
 import ExcelJS from 'exceljs'
 
 const PREFIX = '/api/xcharts-canvas'
@@ -94,6 +95,18 @@ function request (handler, method, url, body) {
     req.method = method
     req.url = url
     req.headers = { host: '127.0.0.1:3080' }
+    const res = { chunks: [], writeHead (status, headers) { this.statusCode = status; this.headers = headers }, end (chunk) { if (chunk) this.chunks.push(Buffer.from(chunk)); resolve(this) } }
+    res.json = () => JSON.parse(Buffer.concat(res.chunks).toString('utf8'))
+    await handler(req, res)
+  })
+}
+
+function rawRequest (handler, method, url, body) {
+  return new Promise(async resolve => {
+    const req = Readable.from([body])
+    req.method = method
+    req.url = url
+    req.headers = { host: '127.0.0.1:3080', 'content-length': String(body.length) }
     const res = { chunks: [], writeHead (status, headers) { this.statusCode = status; this.headers = headers }, end (chunk) { if (chunk) this.chunks.push(Buffer.from(chunk)); resolve(this) } }
     res.json = () => JSON.parse(Buffer.concat(res.chunks).toString('utf8'))
     await handler(req, res)
@@ -380,4 +393,27 @@ test('an xlsx number cell with a date format imports as a date', async () => {
     assert.equal(store.get(imported.id).columns[0].type, 'date')
     assert.deepEqual(store.describe(imported.id).rows, [['2024-01-01', 5], ['2024-01-03', 6]])
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('raw browser upload accepts a CSV larger than the old 8 MiB body limit', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'xcbigcsv-'))
+  try {
+    const rows = 19000
+    const lines = ['id,payload']
+    for (let i = 0; i < rows; i++) lines.push(`${i},${'x'.repeat(450)}`)
+    const bytes = Buffer.from(lines.join('\n') + '\n')
+    assert.ok(bytes.length > 8 * 1024 * 1024, 'fixture must exceed the old HTTP body limit')
+
+    const handler = createApiHandler(() => new CanvasStore(dir), PREFIX)
+    const response = await rawRequest(handler, 'POST', `${PREFIX}/datasources/upload?name=${encodeURIComponent('大文件测试')}&filename=data_all.csv`, bytes)
+    assert.equal(response.statusCode, 201, Buffer.concat(response.chunks).toString())
+    const source = response.json().datasource
+    assert.equal(source.row_count, rows)
+    assert.deepEqual(source.columns.map(column => column.name), ['id', 'payload'])
+    assert.equal(new DataStore(dir).get(source.id).rows.length, rows)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('the file limits are raised to 100 MiB / 1,000,000 rows / 20,000,000 cells', () => {
+  assert.deepEqual(LIMITS, { bytes: 100 * 1024 * 1024, rows: 1000000, columns: 100, cells: 20000000 })
 })

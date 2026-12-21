@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { rejectionFor, structuralRejection } from '../lib/trust.js'
+import { rejectionFor, structuralRejection, peerRejection } from '../lib/trust.js'
 import { createApiHandler } from '../lib/routes.js'
 import { CanvasStore } from '../lib/store.js'
 
@@ -135,6 +135,40 @@ test('the handler still works when no connection service is mounted', async () =
     }
     await handler(r, res)
     assert.equal(res.statusCode, 200)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the DSH 0.3 handler uses the admitted peer once, never a second connection.admit', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'xcpeer-'))
+  try {
+    let admitted = 0
+    const connection = { admit () { admitted++; return { rejection: 401 } } }
+    const handler = createApiHandler(() => new CanvasStore(dir), '/api/xcharts-canvas', () => connection)
+    async function call (peer) {
+      const r = Readable.from([])
+      r.method = 'GET'
+      r.url = '/api/xcharts-canvas/canvases'
+      r.headers = { host: '127.0.0.1:3080' }
+      const res = {
+        statusCode: null, headers: null, chunks: [],
+        writeHead (s, h) { this.statusCode = s; this.headers = h },
+        end (c) { if (c) this.chunks.push(Buffer.from(c)) },
+      }
+      await handler(r, res, peer)
+      return res.statusCode
+    }
+
+    assert.equal(peerRejection({ principal: { kind: 'owner' } }), undefined)
+    assert.equal(peerRejection({ principal: { kind: 'guest' } }), 403)
+    assert.equal(peerRejection(undefined), 403)
+
+    assert.equal(await call({ principal: { kind: 'owner' } }), 200)
+    assert.equal(await call({ principal: { kind: 'guest' } }), 403)
+    assert.equal(admitted, 0, 'an admitted WebServer peer must not be admitted a second time')
+    assert.equal(await call(undefined), 401, 'direct/legacy callers still use the local trust fence')
+    assert.equal(admitted, 1)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

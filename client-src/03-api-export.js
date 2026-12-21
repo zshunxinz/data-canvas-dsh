@@ -1,10 +1,6 @@
     // ── API helpers ─────────────────────────────────────────────────────────
 
-    async function api (path, options) {
-      const response = await fetch(`${API}${path}`, {
-        headers: { 'content-type': 'application/json' },
-        ...options,
-      })
+    async function readApiResponse (response) {
       const text = await response.text()
       let payload
       try { payload = text ? JSON.parse(text) : {} } catch { payload = { error: text } }
@@ -15,6 +11,13 @@
         throw error
       }
       return payload
+    }
+
+    async function api (path, options) {
+      return readApiResponse(await fetch(`${API}${path}`, {
+        headers: { 'content-type': 'application/json' },
+        ...options,
+      }))
     }
 
     const getCapabilities = () => api('/capabilities')
@@ -32,6 +35,39 @@
     const renameSavedResult = (id, title) => api(`/results/${id}/rename`, { method: 'PATCH', body: JSON.stringify({ title }) })
     const addResultToCanvas = (resultId, body) => api(`/results/${resultId}/canvas`, { method: 'POST', body: JSON.stringify(body) })
     const importDatasource = input => api('/datasources', { method: 'POST', body: JSON.stringify(input) })
+    function fileBase64 (file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
+        reader.onerror = () => reject(new Error('文件读取失败'))
+        reader.readAsDataURL(file)
+      })
+    }
+    /**
+     * Upload the file as raw bytes: no base64 33% expansion and no JSON body
+     * limit meant for metadata. Older hosts without the upload route fall back
+     * to the original JSON+base64 path.
+     */
+    async function importDatasourceFile (file, input = {}) {
+      const filename = input.filename || file.name || ''
+      const name = input.name || filename.replace(/\.[^.]+$/, '')
+      let query = `name=${encodeURIComponent(name)}&filename=${encodeURIComponent(filename)}`
+      if (input.options && Object.keys(input.options).length) query += `&options=${encodeURIComponent(JSON.stringify(input.options))}`
+      const response = await fetch(`${API}/datasources/upload?${query}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        body: file,
+      })
+      if (response.status === 404 || response.status === 405) {
+        const content_base64 = await fileBase64(file)
+        return importDatasource({
+          name, filename, content_base64,
+          ...(input.options && Object.keys(input.options).length ? { options: input.options } : {}),
+          source: { type: 'browser_upload', filename },
+        })
+      }
+      return readApiResponse(response)
+    }
     const testDatabaseConnection = input => api('/datasources/test-connection', { method: 'POST', body: JSON.stringify(input) })
     const createDatabaseSource = input => api('/datasources/database', { method: 'POST', body: JSON.stringify(input) })
     const updateDatabaseSecret = (id, password) => api(`/datasources/${id}/secret`, { method: 'PATCH', body: JSON.stringify({ password }) })

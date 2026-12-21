@@ -6,7 +6,7 @@
     // back. The agent never creates or sees a connection secret.
     const DS_TEXT = {
       'ds.addSource': '新增数据源', 'ds.sourceFile': '文件', 'ds.sourceDatabase': '数据库',
-      'ds.dropHere': '拖拽文件到此处，或点击选择', 'ds.fileTypes': '支持 CSV / TSV / XLSX / Parquet', 'ds.importing': '正在导入…',
+      'ds.dropHere': '拖拽文件到此处，或点击选择', 'ds.fileTypes': '支持 CSV / TSV / XLSX / Parquet · 单文件最大 100 MiB', 'ds.importing': '正在导入…',
       'ds.tables': '张表', 'ds.showSchema': '表结构', 'ds.hideSchema': '收起结构',
       'ds.dbType': '类型', 'ds.dbName': '名称', 'ds.dbHost': '主机', 'ds.dbPort': '端口', 'ds.dbDatabase': '数据库', 'ds.dbUser': '用户',
       'ds.dbPassword': '密码', 'ds.dbSsl': '使用 SSL', 'ds.dbTest': '测试连接', 'ds.dbTesting': '连接中…', 'ds.dbConnected': '连接成功',
@@ -24,13 +24,6 @@
       borderRadius: RADIUS.sm, fontSize: '12px', fontWeight: 'normal', outline: 'none',
     }
 
-    function readFileBase64 (file, done, fail) {
-      const reader = new FileReader()
-      reader.onload = () => done(String(reader.result).split(',')[1] || '')
-      reader.onerror = () => fail?.(new Error('文件读取失败'))
-      reader.readAsDataURL(file)
-    }
-
     function AddSourceDialog ({ t, onClose, onSaved, onToast }) {
       const [tab, setTab] = useState('file')
       const [busy, setBusy] = useState(false)
@@ -40,7 +33,7 @@
       const [optionsOpen, setOptionsOpen] = useState(false)
       const [options, setOptions] = useState({ encoding: 'auto', delimiter: 'auto', header_row: '' })
       const inputRef = useRef(null)
-      const importFile = (file, overrides = null) => {
+      const importFile = async (file, overrides = null) => {
         if (!file) return
         setBusy(true); setError('')
         const opts = overrides || options
@@ -48,22 +41,19 @@
         if (opts.encoding && opts.encoding !== 'auto') parsed.encoding = opts.encoding
         if (opts.delimiter && opts.delimiter !== 'auto') parsed.delimiter = opts.delimiter
         if (opts.header_row && Number(opts.header_row) > 0) parsed.header_row = Number(opts.header_row)
-        readFileBase64(file, async base64 => {
-          try {
-            await importDatasource({
-              name: file.name.replace(/\.[^.]+$/, ''), filename: file.name, content_base64: base64,
-              ...(Object.keys(parsed).length ? { options: parsed } : {}),
-              source: { type: 'browser_upload', filename: file.name },
-            })
-            setFailedFile(null)
-            onSaved?.()
-          } catch (importError) {
-            setError(importError.message)
-            setFailedFile(file)
-            setOptionsOpen(true)
-            onToast?.('导入失败：' + importError.message, 'alert')
-          } finally { setBusy(false) }
-        }, loadError => { setBusy(false); setError(loadError.message) })
+        try {
+          await importDatasourceFile(file, {
+            name: file.name.replace(/\.[^.]+$/, ''), filename: file.name,
+            ...(Object.keys(parsed).length ? { options: parsed } : {}),
+          })
+          setFailedFile(null)
+          onSaved?.()
+        } catch (importError) {
+          setError(importError.message)
+          setFailedFile(file)
+          setOptionsOpen(true)
+          onToast?.('导入失败：' + importError.message, 'alert')
+        } finally { setBusy(false) }
       }
       const drop = event => {
         event.preventDefault(); setDragging(false)

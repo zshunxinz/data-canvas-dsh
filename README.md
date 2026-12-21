@@ -82,7 +82,7 @@ ORDER BY amount DESC
 
 ## 安装
 
-前置：DeepSeek Harness（桌面或 `dsh web`），Node.js 22+。
+前置：DeepSeek Harness（桌面或 `dsh web`），Node.js 24.22.3+ 或 26.13.1+（与 DSH 0.3 的要求一致）。
 
 **方式一：从 GitHub 安装（当前推荐）**
 
@@ -91,7 +91,7 @@ ORDER BY amount DESC
 ```json
 {
   "dependencies": {
-    "data-canvas-dsh": "github:zshunxinz/data-canvas-dsh#v0.28.1"
+    "data-canvas-dsh": "github:zshunxinz/data-canvas-dsh#v0.30.0"
   }
 }
 ```
@@ -125,10 +125,10 @@ ORDER BY amount DESC
 
 ## 兼容性
 
-- DSH：开发与验证于 `0.2.0-rc.2` 系列；
-- Node.js：22+；
+- DSH：`0.3.0-rc.4` 及兼容的 0.3.x（`engines.dsh: ^0.3.0-rc.4`）；
+- Node.js：24.22.3+（24.x）或 26.13.1+；
 - 数据库：MySQL 5.7+ / PostgreSQL 12+；
-- 文件：CSV / TSV / XLSX / Parquet，单文件最多 50,000 行；
+- 文件：CSV / TSV / XLSX / Parquet，单文件最多 100 MiB / 1,000,000 行 / 20,000,000 单元格；
 - 数据源结果最多保存 5,000 行。
 
 ## 常见问题

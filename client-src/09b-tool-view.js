@@ -6,11 +6,10 @@
     // dispatches every wire tool name through the keyed `tool.call.toolview`
     // slot, so this registers a real card view for our own two tool names.
     //
-    // The chart comes from the CALL ARGUMENTS (`block.argsRaw`), not from the
-    // draft API: the model passes the complete ECharts option, while the draft
-    // projection deliberately trims series to 8 points for the panel's sample
-    // preview (`lib/store.js` `publicDraft`). Rendering the arguments means full
-    // fidelity with no extra request per card — and never a misleading sample.
+    // The chart comes from the CALL ARGUMENTS — DSH 0.3's structured `args`
+    // view on a settled result (with argsRaw as fallback) — not from the draft
+    // API: the model passes the complete ECharts option, so rendering the
+    // arguments keeps full fidelity with no extra request per card.
     //
     // The view is read-only and expanded: it is a look at the result, not a
     // second place to edit it. Confirming still happens in the canvas panel.
@@ -40,22 +39,51 @@
       return null
     }
 
-    /** The dispatched arguments as a card spec; a partial or malformed prefix yields null. */
-    function toolCardArgs (block) {
+    /**
+     * Read one call's arguments as a plain object.
+     *
+     * DSH 0.3 gives settled ToolResultNode an `args: ToolArgs` view and only a
+     * nullable paired `call` head: `block.argsRaw` no longer exists there and
+     * `call` is null when the call left the loaded history window. Read the
+     * structured view first; keep argsRaw for streaming/older hosts. All
+     * readers are total, so a partial view simply yields the fields it has.
+     */
+    function readToolArgs (block) {
+      const view = block?.args
+      if (view && typeof view.value === 'function') {
+        let keys = []
+        try { if (typeof view.keys === 'function') keys = view.keys() } catch { /* use raw fallback */ }
+        const parsed = {}
+        for (const key of Array.isArray(keys) ? keys : []) {
+          let value
+          try { if (typeof view.text === 'function') value = view.text(key) } catch { /* ignore this field */ }
+          if (value === undefined) {
+            try { value = view.value(key) } catch { /* ignore this field */ }
+          }
+          if (value !== undefined) parsed[key] = value
+        }
+        if (Object.keys(parsed).length) return parsed
+      }
       const raw = typeof block?.argsRaw === 'string'
         ? block.argsRaw
         : (typeof block?.call?.argsRaw === 'string' ? block.call.argsRaw : '')
       if (!raw.trim()) return null
       try {
         const parsed = JSON.parse(raw)
-        if (!parsed || typeof parsed !== 'object') return null
-        const card = {}
-        for (const field of TOOL_CARD_FIELDS) {
-          if (parsed[field] !== undefined) card[field] = parsed[field]
-        }
-        const type = card.type || inferCardType(card)
-        return type ? { ...card, type } : null
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
       } catch { return null }
+    }
+
+    /** The dispatched arguments as a card spec; a partial or malformed prefix yields null. */
+    function toolCardArgs (block) {
+      const parsed = readToolArgs(block)
+      if (!parsed) return null
+      const card = {}
+      for (const field of TOOL_CARD_FIELDS) {
+        if (parsed[field] !== undefined) card[field] = parsed[field]
+      }
+      const type = card.type || inferCardType(card)
+      return type ? { ...card, type } : null
     }
 
     /** The settled result, parsed as JSON when it is one (our tools answer with JSON). */
@@ -150,8 +178,7 @@
       const pending = phase === 'result' && result?.status === 'pending_confirmation'
       const [actionError, setActionError] = useState('')
       const [traceOpen, setTraceOpen] = useState(false)
-      let callArgs = {}
-      try { callArgs = JSON.parse(block?.argsRaw || block?.call?.argsRaw || '{}') } catch { /* streaming prefix */ }
+      const callArgs = readToolArgs(block) || {}
       const canvasId = result?.canvas_id || callArgs.canvas_id
       const cardId = result?.card_id || callArgs.card_id
       const sourceId = written.card?.binding?.source_id

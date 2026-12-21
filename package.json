@@ -1,6 +1,6 @@
 {
   "name": "data-canvas-dsh",
-  "version": "0.28.1",
+  "version": "0.30.0",
   "type": "module",
   "description": "DeepSeek Harness 画布插件：持久化分析画布、数据源引用与卡片溯源；更新见插件内「最近更新」。",
   "main": "./index.js",
@@ -22,13 +22,14 @@
   ],
   "scripts": {
     "build:client": "node scripts/build-client.mjs",
-    "test": "pnpm build:client && node --test tests/grid.test.js tests/store.test.js tests/tools.test.js tests/routes.test.js tests/data-source.test.js tests/database.test.js tests/examples.test.js tests/client-render.test.js tests/client-static.test.js tests/snap.test.js tests/tool-schema.test.js tests/themes.test.js tests/trust.test.js tests/undo.test.js tests/trace.test.js tests/lineage.test.js tests/followup.test.js tests/reference.test.js",
+    "test": "node scripts/build-client.mjs && node --test tests/grid.test.js tests/store.test.js tests/tools.test.js tests/routes.test.js tests/data-source.test.js tests/database.test.js tests/examples.test.js tests/client-render.test.js tests/client-static.test.js tests/snap.test.js tests/tool-schema.test.js tests/themes.test.js tests/trust.test.js tests/undo.test.js tests/trace.test.js tests/lineage.test.js tests/followup.test.js tests/reference.test.js tests/dsh-compat.test.js",
     "build:echarts": "node scripts/build-echarts-chunk.mjs",
     "pack": "pnpm pack",
-    "prepack": "pnpm build:client"
+    "prepack": "node scripts/build-client.mjs"
   },
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.4"
   },
   "dsh": {
     "bundle": {
@@ -42,7 +43,6 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
-    "@deepseek-ai/dsh-tools": "^0.1.2-rc.1 || ^0.1.5-rc.2 || ^0.1.7-rc.2 || ^0.2.0-rc.1",
     "@deepseek-ai/schemastery": "^3.18.4"
   },
   "devDependencies": {

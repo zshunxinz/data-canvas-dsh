@@ -24,6 +24,9 @@
       const creatingRef = useRef(false)
       const [sourceCard, setSourceCard] = useState(null)
       const [pendingDrafts, setPendingDrafts] = useState([])
+      const [draftDialogOpen, setDraftDialogOpen] = useState(false)
+      const [draftIndex, setDraftIndex] = useState(0)
+      const draftCountRef = useRef(0)
       const [draftActionId, setDraftActionId] = useState(null)
       const [draftActionError, setDraftActionError] = useState('')
       const draftMutationRef = useRef(0)
@@ -153,6 +156,28 @@
         return drafts
       }, [])
 
+      // 新预览出现时自动打开大弹窗；用户关闭后同一批不重复弹。
+      useEffect(() => {
+        const count = pendingDrafts.length
+        if (count > 0 && draftCountRef.current === 0) {
+          setDraftIndex(0)
+          setDraftDialogOpen(true)
+        }
+        draftCountRef.current = count
+        if (count === 0) setDraftDialogOpen(false)
+      }, [pendingDrafts.length])
+      useEffect(() => {
+        if (pendingDrafts.length && draftIndex >= pendingDrafts.length) setDraftIndex(pendingDrafts.length - 1)
+      }, [pendingDrafts.length, draftIndex])
+      useEffect(() => {
+        if (!draftDialogOpen) return
+        const onKey = event => {
+          if (event.key === 'ArrowLeft') setDraftIndex(index => Math.max(0, index - 1))
+          if (event.key === 'ArrowRight') setDraftIndex(index => Math.min(pendingDrafts.length - 1, index + 1))
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [draftDialogOpen, pendingDrafts.length])
       const onDraftAction = useCallback(async (draft, action) => {
         if (draftActionId !== null) return
         draftMutationRef.current++
@@ -991,37 +1016,64 @@
         if (card.type === 'kpi') return JSON.stringify(card.presentation_spec || {}, null, 2)
         return String(card.text_content || '').slice(0, 2400) + (card.text_truncated ? '\n…' : '')
       }
-      const pendingDraftPanel = h(Fragment, null,
-        draftFeedbackNotice ? h('div', { role: 'status', 'aria-live': 'polite' }, draftFeedbackNotice) : null,
-        draftActionError ? h('div', { role: 'alert', style: S.errorBox }, draftActionError) : null,
-        pendingDrafts.length ? h('section', {
-        role: 'region', 'aria-label': '待确认卡片预览', 'data-xc-pending-drafts': true,
-        style: { flex: '0 0 auto', maxHeight: '38vh', overflowY: 'auto', marginBottom: '8px', padding: '10px 12px', border: '1px solid var(--dsw-alias-border-l1, #8884)', borderRadius: '8px', background: 'var(--dsw-alias-surface-l1, rgba(127,127,127,.06))' },
+      const draftEntry = pendingDrafts.length ? h('div', {
+        'data-xc-pending-drafts': true,
+        style: { ...S.row, flex: '0 0 auto', marginBottom: '8px', padding: '6px 10px', border: '1px solid var(--dsw-alias-border-l1, #8884)', borderRadius: '8px' },
       },
-      h('strong', { style: { display: 'block', marginBottom: '8px' } }, `待确认的卡片（${pendingDrafts.length}）`),
-      draftActionError ? h('div', { role: 'alert', style: { ...S.errorBox, marginBottom: '8px' } }, draftActionError) : null,
-      ...pendingDrafts.map(draft => {
-        const card = draft.card || {}
-        const source = card.source || {}
-        const target = canvases.find(item => item.id === draft.canvas_id)?.name || draft.canvas_name || draft.canvas_id
-        return h('article', {
-          key: draft.id, 'data-xc-draft-preview': draft.id,
-          style: { padding: '8px 0', borderTop: '1px solid var(--dsw-alias-border-l1, #8884)' },
-        },
-        h('div', { style: S.row },
-          h('strong', null, card.title || '未命名卡片'),
-          h('span', { style: S.mutedSmall }, `${t(`card.${card.type || 'chart'}`)}${card.chart_type ? ` · ${card.chart_type}` : ''}`),
-          h('span', { style: { ...S.mutedSmall, marginLeft: 'auto' } }, `目标画布：${target} · ${draft.operation === 'update' ? '更新已有卡片' : '新增卡片'}`)),
-        h('div', { style: { ...S.mutedSmall, marginTop: '4px', overflowWrap: 'anywhere' } },
-          `数据集：${source.dataset || '无外部数据源'} · 查询：${source.query || '未提供'} · 备注：${source.note || card.note || '无'}`),
-        ['chart', 'table', 'kpi'].includes(card.type) ? h('div', { 'aria-label': '卡片样本预览（仅部分数据）', style: { height: 180, overflow: 'auto' } }, h(CardBody, { card, t, theme })) : null,
-        h('pre', { style: { margin: '6px 0', padding: '8px', maxHeight: '140px', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', borderRadius: '4px', background: 'rgba(127,127,127,.08)', fontSize: '11px' } }, draftPreviewContent(card)),
-        h('label', { style: { display: 'block', marginTop: 6 } }, '修改意见', h('textarea', { 'aria-label': `修改意见：${card.title || '未命名卡片'}`, value: draftFeedback[draft.id] || '', disabled: draftActionId !== null, onChange: event => setDraftFeedback(current => ({ ...current, [draft.id]: event.target.value })), style: { width: '100%', boxSizing: 'border-box', background: 'var(--dsw-alias-bg-base)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l1)' } })),
-        h('div', { style: S.row },
-          h('button', { type: 'button', style: S.btn, 'data-xc-draft-revise': draft.id, disabled: draftActionId !== null || !draftFeedback[draft.id]?.trim(), onClick: () => requestDraftRevision(draft) }, '复制修改请求并取消旧预览'),
-          h('button', { type: 'button', style: S.btnPrimary, disabled: draftActionId !== null, 'data-xc-draft-confirm': draft.id, onClick: () => onDraftAction(draft, 'confirm') }, draftActionId === draft.id ? '处理中…' : draft.operation === 'update' ? '确认并更新' : '确认并添加'),
-          h('button', { type: 'button', style: S.btn, disabled: draftActionId !== null, 'data-xc-draft-cancel': draft.id, onClick: () => onDraftAction(draft, 'cancel') }, '取消')))
-      })) : null)
+      h('button', { type: 'button', style: S.btnPrimary, 'data-xc-draft-open': true, onClick: () => setDraftDialogOpen(true) }, `待确认卡片（${pendingDrafts.length}）`),
+      h('span', { style: S.mutedSmall }, '预览并确认后才会写入画布')) : null
+      const draftDialog = draftDialogOpen && pendingDrafts.length
+        ? (() => {
+            const draft = pendingDrafts[Math.min(draftIndex, pendingDrafts.length - 1)]
+            const card = draft.card || {}
+            const source = card.source || {}
+            const target = canvases.find(item => item.id === draft.canvas_id)?.name || draft.canvas_name || draft.canvas_id
+            const busy = draftActionId !== null
+            return h(Dialog, {
+              title: `待确认卡片（${pendingDrafts.length}）`,
+              onClose: () => setDraftDialogOpen(false), closeLabel: t('canvas.close'), large: true, width: 'min(1100px, 96vw)',
+            },
+            h('div', { 'data-xc-draft-dialog': true, style: { display: 'flex', flexDirection: 'column', gap: '10px', minHeight: 0 } },
+              h('div', { style: S.row },
+                h('button', { type: 'button', style: S.btn, 'data-xc-draft-prev': true, disabled: draftIndex <= 0, onClick: () => setDraftIndex(index => Math.max(0, index - 1)) }, '上一张'),
+                h('span', { style: S.mutedSmall }, `${draftIndex + 1} / ${pendingDrafts.length}`),
+                h('strong', { 'data-xc-draft-title': draft.id, style: { marginLeft: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '42%' } }, card.title || '未命名卡片'),
+                h('button', { type: 'button', style: S.btn, 'data-xc-draft-next': true, disabled: draftIndex >= pendingDrafts.length - 1, onClick: () => setDraftIndex(index => Math.min(pendingDrafts.length - 1, index + 1)) }, '下一张'),
+                h('span', { style: { marginLeft: 'auto', ...S.mutedSmall } }, `${t(`card.${card.type || 'chart'}`)}${card.chart_type ? ' · ' + card.chart_type : ''} · 目标画布：${target} · ${draft.operation === 'update' ? '更新已有卡片' : '新增卡片'}`)),
+              h('div', { style: { ...S.mutedSmall, overflowWrap: 'anywhere' } }, `数据集：${source.dataset || '无外部数据源'} · 查询：${source.query || '未提供'} · 备注：${source.note || card.note || '无'}`),
+              // 图表必须拿到确定的高度：EChart 用 width/height:100% + ResizeObserver，
+              // 在弹窗里若容器高度是 auto，热力图/柱状图会塌缩成一条或被回退成草图。
+              h('div', {
+                'data-xc-draft-preview-body': true,
+                style: {
+                  flex: '0 0 auto',
+                  display: 'flex', flexDirection: 'column',
+                  height: card.type === 'chart' ? 'min(56vh, 420px)' : 'auto',
+                  minHeight: card.type === 'chart' ? '240px' : 'auto',
+                  maxHeight: '56vh', overflow: 'auto',
+                  position: 'relative',
+                  border: '1px solid var(--dsw-alias-border-l1, #8884)', borderRadius: '8px',
+                },
+              },
+                h(CardBody, { card, t, theme }),
+                ['text', 'code'].includes(card.type) ? h('pre', { 'data-xc-draft-text': draft.id, style: { margin: 0, padding: '10px', maxHeight: '32vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '12px', lineHeight: 1.6 } }, String(card.text_content || '').slice(0, 2400) + (card.text_truncated ? '\n…' : '')) : null),
+              draftActionError ? h('div', { role: 'alert', style: S.errorBox }, draftActionError) : null,
+              h('label', { style: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' } }, '修改意见（可选）',
+                h('textarea', {
+                  'aria-label': `修改意见：${card.title || '未命名卡片'}`, value: draftFeedback[draft.id] || '', disabled: busy, rows: 2,
+                  onChange: event => setDraftFeedback(current => ({ ...current, [draft.id]: event.target.value })),
+                  style: { width: '100%', boxSizing: 'border-box', resize: 'vertical', background: 'var(--dsw-alias-bg-base)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l1)' },
+                })),
+              h('div', { style: S.row },
+                h('button', { type: 'button', style: S.btn, 'data-xc-draft-revise': draft.id, disabled: busy || !draftFeedback[draft.id]?.trim(), onClick: () => requestDraftRevision(draft) }, '请模型修改'),
+                h('span', { style: { flex: '1 1 auto' } }),
+                h('button', { type: 'button', style: S.btn, disabled: busy, 'data-xc-draft-cancel': draft.id, onClick: () => onDraftAction(draft, 'cancel') }, '取消这张'),
+                h('button', { type: 'button', style: S.btnPrimary, disabled: busy, 'data-xc-draft-confirm': draft.id, onClick: () => onDraftAction(draft, 'confirm') }, busy ? '处理中…' : draft.operation === 'update' ? '确认并更新' : '确认并添加'))))
+          })()
+        : null
+      const pendingDraftPanel = h(Fragment, null,
+        draftFeedbackNotice ? h('div', { role: 'status', 'aria-live': 'polite', style: { ...S.mutedSmall, marginBottom: '6px' } }, draftFeedbackNotice) : null,
+        draftEntry, draftDialog)
 
       if (status === 'loading') return h('div', { style: S.muted }, t('canvas.loading'))
       if (status === 'error') {

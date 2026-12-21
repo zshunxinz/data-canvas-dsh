@@ -9,6 +9,11 @@
     }
 
     const PANE_WIDTH_KEY = 'xc-datasource-query-pane-width'
+    const LAST_CANVAS_KEY = 'xc-datasource-target-canvas'
+
+    function lastCanvasTarget () {
+      try { return window.localStorage?.getItem(LAST_CANVAS_KEY) || '' } catch { return '' }
+    }
 
     const DATASOURCE_UI_CSS = `
       .xc-ds-page .xc-ds-table-scroll{scrollbar-width:thin;scrollbar-gutter:stable}
@@ -63,7 +68,7 @@
       const [renameDraft, setRenameDraft] = useState('')
       const [notice, setNotice] = useState('')
       const [addDialogOpen, setAddDialogOpen] = useState(false)
-      const [canvasTargetId, setCanvasTargetId] = useState('')
+      const [canvasTargetId, setCanvasTargetId] = useState(lastCanvasTarget)
       const [queryConfig, setQueryConfig] = useState({ select: [], groups: [], filters: [], metrics: [], order: [], limit: 5000 })
       const [queryPaneOpen, setQueryPaneOpen] = useState(false)
       const [dataView, setDataView] = useState('preview')
@@ -88,6 +93,20 @@
       const [usage, setUsage] = useState(null)
       const [sourceDialog, setSourceDialog] = useState(false)
       const [usageOpen, setUsageOpen] = useState(null)
+      // Preselect the canvas chosen last (or the first one on a fresh install).
+      // The dialog still shows this choice, so a wrong target is visible before
+      // confirming; repeated adds no longer require the same two clicks.
+      useEffect(() => {
+        if (!canvases.length) return
+        setCanvasTargetId(current => canvases.some(canvas => canvas.id === current) ? current : canvases[0].id)
+      }, [canvases])
+      function openAddedCanvas () {
+        if (!lastAddedCanvas) return
+        try {
+          return Promise.resolve(onOpenCanvas(lastAddedCanvas.id, lastAddedCanvas.cardId))
+            .catch(error => setError('打开画布失败：' + error.message))
+        } catch (error) { setError('打开画布失败：' + error.message) }
+      }
       const loadUsage = useCallback(async id => {
         if (!id) { setUsage(null); return }
         try { setUsage(await api(`/datasources/${encodeURIComponent(id)}/usage`)) } catch { setUsage(null) }
@@ -112,7 +131,7 @@
         pushToast(
           notice, 'info', { 'data-xc-datasource-operation-status': true },
           lastAddedCanvas && onOpenCanvas
-            ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: () => { try { onOpenCanvas(lastAddedCanvas.id) } catch (openError) { setError('打开画布失败：' + openError.message) } } }, '查看画布')
+            ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas }, '查看画布')
             : null,
         )
       }, [notice])
@@ -147,6 +166,7 @@
           setResult(page)
           setResultPage(1)
           setDataView('result')
+          setLastAddedCanvas(null)
           setQueryRun({ status: 'complete', startedAt: new Date(item.created_at).toLocaleString(), message: item.title ? `已载入保存的结果：${item.title}` : '已载入保存的结果。' })
         } catch (e) { setError('载入结果失败：' + e.message) } finally { setBusy(false) }
       }
@@ -248,41 +268,38 @@
         try { setResult((await readDatasourceResult(result.id, (page - 1) * PAGE_SIZE, PAGE_SIZE)).result); setResultPage(page) }
         catch (e) { setError(e.message) } finally { setBusy(false) }
       }
-      const importFile = event => {
-        const file = event.target.files?.[0]
+      const importFile = async event => {
+        const input = event.target
+        const file = input.files?.[0]
         if (!file) return
-        const reader = new FileReader()
-        reader.onload = async () => {
-          try {
-            setBusy(true)
-            const base64 = String(reader.result).split(',')[1]
-            await importDatasource({ name: file.name.replace(/\.[^.]+$/, ''), filename: file.name, content_base64: base64, source: { type: 'browser_upload', filename: file.name } })
-            await refresh()
-          } catch (e) { setError(e.message) } finally { setBusy(false); event.target.value = '' }
-        }
-        reader.readAsDataURL(file)
+        setBusy(true)
+        try {
+          await importDatasourceFile(file, { name: file.name.replace(/\.[^.]+$/, ''), filename: file.name })
+          await refresh()
+        } catch (e) { setError(e.message) } finally { setBusy(false); input.value = '' }
       }
       const runSql = async sql => {
         if (!selected || busy || !sql?.trim()) return
         const startedAt = new Date().toLocaleTimeString()
         const controller = new AbortController()
         sqlAbortRef.current = controller
-        setBusy(true); setError(''); setNotice(''); setLastAddedCanvas(null); setResult(null)
+        const hadResult = Boolean(result)
+        setBusy(true); setError(''); setNotice('')
         lastRunRef.current = { kind: 'sql', sql }
         setQueryRun({ status: 'running', startedAt, message: '正在执行只读 SQL（最多 5000 行，15 秒超时）…' })
         try {
           const created = (await queryDatabaseSql(selected, { sql, limit: 5000 }, { signal: controller.signal })).result
           const firstPage = (await readDatasourceResult(created.id, 0, PAGE_SIZE)).result
-          setResult(firstPage); setResultPage(1)
+          setResult(firstPage); setResultPage(1); setDataView('result'); setLastAddedCanvas(null)
           setQueryRun({ status: 'complete', startedAt, message: `SQL 完成：${(created.total_rows ?? 0).toLocaleString()} 行 · ${created.duration_ms ?? 0} ms${created.truncated ? ' · 已按上限截断' : ''}` })
           refreshHistory(selected)
         } catch (sqlError) {
           const cancelled = sqlError?.name === 'AbortError' || /abort/i.test(String(sqlError?.message || ''))
           if (cancelled) {
-            setQueryRun({ status: 'error', startedAt, message: '已取消这次查询' })
+            setQueryRun({ status: 'error', startedAt, message: `已取消这次查询${hadResult ? '（仍显示上一次成功的结果）' : ''}` })
           } else {
             const friendly = describeSqlError(sqlError.message)
-            setQueryRun({ status: 'error', startedAt, message: `SQL 失败：${friendly}` })
+            setQueryRun({ status: 'error', startedAt, message: `SQL 失败：${friendly}${hadResult ? '（仍显示上一次成功的结果）' : ''}` })
             setError(friendly)
           }
         } finally { sqlAbortRef.current = null; setBusy(false) }
@@ -303,20 +320,21 @@
         catch (e) { setError(e.message); return }
         const startedAt = new Date().toLocaleTimeString()
         lastRunRef.current = { kind: 'query' }
-        setBusy(true); setError(''); setNotice(''); setLastAddedCanvas(null); setResult(null); setQueryRun({ status: 'running', startedAt, message: `正在执行结构化查询，最多保存 ${query.limit} 行。` })
+        const hadResult = Boolean(result)
+        setBusy(true); setError(''); setNotice(''); setQueryRun({ status: 'running', startedAt, message: `正在执行结构化查询，最多保存 ${query.limit} 行。` })
         try {
           const created = (await queryDatasource(selected, query)).result
           setQueryRun({ status: 'loading', startedAt, message: `查询已完成，匹配 ${created.total_rows.toLocaleString()} 行；正在载入结果分页。` })
           const firstPage = (await readDatasourceResult(created.id, 0, PAGE_SIZE)).result
-          setResult(firstPage); setResultPage(1)
+          setResult(firstPage); setResultPage(1); setDataView('result'); setLastAddedCanvas(null)
           setQueryRun({ status: 'complete', startedAt, message: `查询记录已保存：${created.total_rows.toLocaleString()} 行，${created.columns.length} 列；当前展示第 1 页，每页 ${PAGE_SIZE} 行。${created.truncated ? `结果超过 ${query.limit} 行，已按上限截取。` : ''}` })
           refreshHistory(selected)
         } catch (e) {
-          setQueryRun({ status: 'error', startedAt, message: `查询失败：${e.message}` })
+          setQueryRun({ status: 'error', startedAt, message: `查询失败：${e.message}${hadResult ? '（仍显示上一次成功的结果）' : ''}` })
           setError(e.message)
           // The configuration that failed stays intact and the primary action
           // regains focus, so a retry is one keystroke away.
-          requestAnimationFrame(() => runQueryRef.current?.focus())
+          requestAnimationFrame(() => runQueryRef.current?.focus?.())
         } finally { setBusy(false) }
       }
       const openAddDialog = () => {
@@ -328,7 +346,6 @@
           x: columns.find(column => column.type !== 'number')?.name || columns[0]?.name || '',
           y: numeric[0]?.name || columns[0]?.name || '',
         })
-        setCanvasTargetId('')
         setAddDialogOpen(true)
       }
       const confirmAddToCanvas = async () => {
@@ -339,10 +356,12 @@
           const body = { canvas_id: canvasTargetId, type: addCard.type, title: `${result.source_name} 查询结果` }
           if (addCard.type === 'chart') { body.chart_type = addCard.chartType; body.x = addCard.x; body.y = addCard.y }
           if (addCard.type === 'kpi') body.y = addCard.y
-          await addResultToCanvas(result.id, body)
+          const added = await addResultToCanvas(result.id, body)
+          const saved = added?.card || {}
+          try { window.localStorage?.setItem(LAST_CANVAS_KEY, canvasTargetId) } catch { /* storage is optional */ }
           setAddDialogOpen(false)
           setError('')
-          setLastAddedCanvas({ id: canvasTargetId, name: target?.name || '目标画布' })
+          setLastAddedCanvas({ id: canvasTargetId, name: target?.name || '目标画布', cardId: saved.card_id || null })
           setNotice(`已将「${result.source_name} 查询结果」添加到画布「${target?.name || '目标画布'}」。`)
         } catch (e) { setError(e.message) } finally { setBusy(false) }
       }
@@ -550,9 +569,14 @@
           h('div', { role: 'tablist', 'aria-label': '数据视图', 'data-xc-data-tabs': 'true', style: { display: 'flex', alignItems: 'center', gap: 4 } },
             h('button', { type: 'button', role: 'tab', 'aria-selected': dataView === 'preview', 'data-xc-data-tab': 'preview', style: tabStyle(dataView === 'preview'), onClick: () => setDataView('preview') }, '原始数据'),
             h('button', { type: 'button', role: 'tab', 'aria-selected': dataView === 'result', 'data-xc-data-tab': 'result', style: tabStyle(dataView === 'result'), onClick: () => setDataView('result') }, '查询结果')),
+          lastAddedCanvas ? h('button', {
+            type: 'button', style: S.btn, 'data-xc-added-receipt': true,
+            'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas,
+            title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
+          }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null,
           h('span', { style: { flex: 1, minWidth: '4px' } }),
           dataView === 'result' ? h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, onClick: () => { referenceResult() }, disabled: busy }, '在对话中使用') : null,
-          dataView === 'result' ? h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, onClick: openAddDialog, disabled: busy || !canvases.length }, '添加到画布…') : null)
+          dataView === 'result' ? h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, onClick: openAddDialog, disabled: busy }, '添加到画布…') : null)
         : null
       // A stored result only needs its own line when its query is no longer the
       // one configured in the pane (the user edited after running it).
@@ -567,7 +591,12 @@
             queryLog,
             null),
           h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, disabled: busy, onClick: () => { referenceResult() } }, '在对话中使用'),
-          h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, disabled: busy || !canvases.length, onClick: openAddDialog }, '添加到画布…'))
+          h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, disabled: busy, onClick: openAddDialog }, '添加到画布…'),
+          lastAddedCanvas ? h('button', {
+            type: 'button', style: S.btn, 'data-xc-added-receipt': true,
+            'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas,
+            title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
+          }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null)
         : queryLog
       const detailView = detail ? h('div', { style: { display: 'flex', minWidth: 0, minHeight: 0, flex: 1, position: 'relative' } },
         h('div', { 'data-xc-data-main': true, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' } },
@@ -697,8 +726,8 @@
             ? h('div', { style: { display: 'flex' } }, columnSelect('数值列', addCard.y, addNumeric.length ? addNumeric : addColumns, value => setAddCard(current => ({ ...current, y: value }))))
             : null,
           h('div', { style: { ...S.mutedSmall, 'data-xc-add-hint': true } }, addHint),
-          canvases.length ? h('div', { role: 'radiogroup', 'aria-label': '目标画布', style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '38vh', overflow: 'auto' } }, canvases.map(canvas => h('button', { key: canvas.id, type: 'button', role: 'radio', 'aria-checked': canvasTargetId === canvas.id, onClick: () => setCanvasTargetId(canvas.id), style: { display: 'flex', alignItems: 'center', gap: 10, padding: 10, textAlign: 'left', border: `1px solid ${canvasTargetId === canvas.id ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l1, #8884)'}`, borderRadius: 8, background: canvasTargetId === canvas.id ? 'color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)' : 'transparent', color: 'inherit', cursor: 'pointer' } }, h('span', { 'aria-hidden': true }, canvasTargetId === canvas.id ? '◉' : '○'), h('span', null, h('div', { style: { fontWeight: 600 } }, canvas.name), h('div', { style: S.mutedSmall }, `${canvas.card_count ?? 0} 张卡片`))))): h('div', { style: S.muted }, '目前没有可选画布，请先在分析画布页面创建一个画布。'),
-          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 } }, h('button', { type: 'button', style: S.btn, onClick: () => setAddDialogOpen(false), disabled: busy }, '取消'), h('button', { type: 'button', style: S.btnPrimary, onClick: confirmAddToCanvas, disabled: busy || !canvasTargetId || !addReady }, busy ? '添加中…' : '确认添加')))) : null
+          canvases.length ? h('div', { role: 'radiogroup', 'aria-label': '目标画布', style: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '38vh', overflow: 'auto' } }, canvases.map(canvas => h('button', { key: canvas.id, type: 'button', role: 'radio', 'aria-checked': canvasTargetId === canvas.id, 'data-xc-target-canvas': canvas.id, onClick: () => setCanvasTargetId(canvas.id), style: { display: 'flex', alignItems: 'center', gap: 10, padding: 10, textAlign: 'left', border: `1px solid ${canvasTargetId === canvas.id ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l1, #8884)'}`, borderRadius: 8, background: canvasTargetId === canvas.id ? 'color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)' : 'transparent', color: 'inherit', cursor: 'pointer' } }, h('span', { 'aria-hidden': true }, canvasTargetId === canvas.id ? '◉' : '○'), h('span', null, h('div', { style: { fontWeight: 600 } }, canvas.name), h('div', { style: S.mutedSmall }, `${canvas.card_count ?? 0} 张卡片`))))): h('div', { style: S.muted }, '目前没有可选画布，请先在分析画布页面创建一个画布。'),
+          h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 } }, h('button', { type: 'button', style: S.btn, onClick: () => setAddDialogOpen(false), disabled: busy }, '取消'), h('button', { type: 'button', style: S.btnPrimary, 'data-xc-confirm-add': true, onClick: confirmAddToCanvas, disabled: busy || !canvasTargetId || !addReady }, busy ? '添加中…' : '确认添加')))) : null
       const focusTable = () => {
         const region = workspaceRef?.current?.querySelector?.('[data-xc-data-table-scroll]')
         if (region) region.focus()

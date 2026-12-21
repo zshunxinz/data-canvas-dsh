@@ -428,8 +428,16 @@
 
     function localeTag (ctx) {
       try {
-        const v = ctx?.locale?.current ?? ctx?.locale?.tag ?? ctx?.locale?.get?.()
-        return typeof v === 'string' && v !== '' ? v : 'zh'
+        const service = ctx?.get?.('locale') ?? ctx?.locale
+        const snapshot = typeof service?.getLocale === 'function'
+          ? service.getLocale()
+          : typeof service?.getSnapshot === 'function'
+            ? service.getSnapshot()
+            : service?.current ?? service?.tag ?? (typeof service?.get === 'function' ? service.get() : undefined)
+        const value = typeof snapshot === 'string'
+          ? snapshot
+          : snapshot?.active ?? snapshot?.locale ?? snapshot?.tag ?? snapshot?.current
+        return typeof value === 'string' && value !== '' ? value : 'zh'
       } catch {
         return 'zh'
       }

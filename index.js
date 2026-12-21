@@ -47,7 +47,7 @@ export function apply (ctx, config = {}) {
     return join(home, 'storages', 'xcharts-canvas')
   }
 
-  const services = () => ({ sessionQuery: ctx.get?.('sessionQuery'), workspaceRegistry: ctx.get?.('workspaceRegistry') })
+  const services = () => ({ sessionQuery: ctx.get?.('sessionQuery') })
   let registered = 0
   for (const definition of [...canvasToolDefinitions(resolveRoot), ...dataToolDefinitions(resolveRoot), ...traceToolDefinitions(resolveRoot, services), ...referenceToolDefinitions(resolveRoot, services)]) {
     ctx.tools.register({
@@ -120,10 +120,9 @@ export function apply (ctx, config = {}) {
       services,
     )
     scoped.effect(
-      () => scoped.webServer.register({ kind: 'prefix', path: mountPath, handler }),
+      () => scoped.webServer.register({ kind: 'prefix', path: mountPath, handler, auth: 'required' }),
       'xcharts-canvas: api routes',
     )
     ctx.logger?.info?.(`[data-canvas-dsh] canvas API mounted at ${mountPath}`)
   })
 }
-

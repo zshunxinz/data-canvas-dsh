@@ -31,9 +31,11 @@ const echartsVersion = requireFromPlugin('echarts/package.json').version
 
 const umd = readFileSync(join(echartsRoot, 'dist', 'echarts.common.min.js'), 'utf8')
 
-// The chunk is a ModuleLoader package factory: `require.async('./client.echarts.js')`
-// resolves to this file's exports. Execute the UMD inside a scope where
-// `module`/`exports` exist so its CommonJS detection picks them up.
+// The chunk is a ModuleLoader package-local chunk: `require.async('./client.echarts.js')`
+// resolves to this file's exports. DSH 0.3 identifies a chunk by its owner
+// `id` plus the `chunk` file name, not by an `<id>/<file>` registration id.
+// Execute the UMD inside a scope where `module`/`exports` exist so its
+// CommonJS detection picks them up.
 const chunk = `/**
  * client.echarts.js — echarts ${echartsVersion} (common build) wrapped as a
  * package-local ModuleLoader chunk for data-canvas-dsh.
@@ -43,7 +45,8 @@ const chunk = `/**
  * Apache-2.0 © The Apache Software Foundation (echarts is distributed as-is).
  */
 window.__ModuleLoader__.load({
-  id: 'data-canvas-dsh/client.echarts.js',
+  id: 'data-canvas-dsh',
+  chunk: 'client.echarts.js',
   factory: () => {
     // Strategy: let the UMD take its GLOBAL branch and read window.echarts.
     //

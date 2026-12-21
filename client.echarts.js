@@ -7,7 +7,8 @@
  * Apache-2.0 © The Apache Software Foundation (echarts is distributed as-is).
  */
 window.__ModuleLoader__.load({
-  id: 'data-canvas-dsh/client.echarts.js',
+  id: 'data-canvas-dsh',
+  chunk: 'client.echarts.js',
   factory: () => {
     // Strategy: let the UMD take its GLOBAL branch and read window.echarts.
     //

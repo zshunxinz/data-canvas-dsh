@@ -121,42 +121,29 @@ test('pending drafts do not touch the canvas and user confirmation commits once'
   })
 })
 
-test('a newer add draft supersedes the old same-canvas draft and only the latest can be confirmed', async () => {
+test('multiple add drafts coexist; a same-title retry replaces only its own preview', async () => {
   await withApi(async ({ handler, store }) => {
     const canvas = store.createCanvas({ name: '反馈重预览' })
     const otherCanvas = store.createCanvas({ name: '其它画布' })
-    const old = store.createCardDraft(canvas.id, { type: 'chart', title: '旧预览', dataset: 'sales.csv', query: '旧口径' })
+    const first = store.createCardDraft(canvas.id, { type: 'chart', title: '卡片一', dataset: 'sales.csv', query: '旧口径' })
+    const second = store.createCardDraft(canvas.id, { type: 'chart', title: '卡片二', dataset: 'sales.csv', query: '第二张' })
     store.createCardDraft(otherCanvas.id, { type: 'chart', title: '其它画布预览', dataset: 'other.csv', query: '其它口径' })
-    const latest = store.createCardDraft(canvas.id, { type: 'chart', title: '反馈后新预览', dataset: 'sales.csv', query: '排除退款后的口径' })
 
     const listed = await request(handler, 'GET', PREFIX + '/drafts')
-    assert.deepEqual(listed.json().drafts.map(draft => draft.card.title), ['其它画布预览', '反馈后新预览'])
-    const oldConfirm = await request(handler, 'POST', PREFIX + '/drafts/' + old.id + '/confirm', {})
+    assert.deepEqual(listed.json().drafts.map(draft => draft.card.title).sort(), ['卡片一', '卡片二', '其它画布预览'].sort(), 'different cards stay pending together')
+
+    const retry = store.createCardDraft(canvas.id, { type: 'chart', title: '卡片一', dataset: 'sales.csv', query: '排除退款后的口径' })
+    const afterRetry = await request(handler, 'GET', PREFIX + '/drafts')
+    assert.deepEqual(afterRetry.json().drafts.map(draft => draft.card.title).sort(), ['卡片一', '卡片二', '其它画布预览'].sort())
+    const oldConfirm = await request(handler, 'POST', PREFIX + '/drafts/' + first.id + '/confirm', {})
     assert.equal(oldConfirm.statusCode, 409)
     assert.equal(oldConfirm.json().code, 'DRAFT_SUPERSEDED')
-    assert.equal(store.getCanvas(canvas.id).revision, canvas.revision)
-    assert.equal(store.getCanvas(canvas.id).cards.length, 0)
 
-    const confirmed = await request(handler, 'POST', PREFIX + '/drafts/' + latest.id + '/confirm', {})
-    assert.equal(confirmed.statusCode, 200)
-    assert.equal(store.getCanvas(canvas.id).revision, canvas.revision + 1)
-    assert.equal(store.getCanvas(canvas.id).cards.length, 1)
-    assert.equal(store.getCanvas(canvas.id).cards[0].title, '反馈后新预览')
-    const retry = await request(handler, 'POST', PREFIX + '/drafts/' + latest.id + '/confirm', {})
-    assert.equal(retry.json().idempotent, true)
-    assert.equal(store.getCanvas(canvas.id).cards.length, 1)
-
-    const cancelCanvas = store.createCanvas({ name: '取消新预览' })
-    const oldCancel = store.createCardDraft(cancelCanvas.id, { type: 'text', title: '旧文字', text_content: '旧内容' })
-    const newCancel = store.createCardDraft(cancelCanvas.id, { type: 'text', title: '反馈后待取消', text_content: '修订内容' })
-    const cancelled = await request(handler, 'POST', PREFIX + '/drafts/' + newCancel.id + '/cancel', {})
-    assert.equal(cancelled.statusCode, 200)
-    const oldCancelConfirm = await request(handler, 'POST', PREFIX + '/drafts/' + oldCancel.id + '/confirm', {})
-    assert.equal(oldCancelConfirm.statusCode, 409)
-    assert.equal(oldCancelConfirm.json().code, 'DRAFT_SUPERSEDED')
-    assert.equal(store.getCanvas(cancelCanvas.id).revision, cancelCanvas.revision)
-    assert.equal(store.getCanvas(cancelCanvas.id).cards.length, 0)
-    assert.deepEqual((await request(handler, 'GET', PREFIX + '/drafts')).json().drafts.map(draft => draft.card.title), ['其它画布预览'])
+    const one = await request(handler, 'POST', PREFIX + '/drafts/' + retry.id + '/confirm', {})
+    assert.equal(one.statusCode, 200)
+    const two = await request(handler, 'POST', PREFIX + '/drafts/' + second.id + '/confirm', {})
+    assert.equal(two.statusCode, 200)
+    assert.deepEqual(store.getCanvas(canvas.id).cards.map(card => card.title), ['卡片一', '卡片二'])
   })
 })
 
@@ -185,54 +172,23 @@ test('cancelling a pending draft is idempotent and never changes the canvas', as
   })
 })
 
-test('confirming a draft after another canvas write returns a conflict without adding the card', async () => {
+test('an add draft still lands after another canvas write; update drafts keep revision protection', async () => {
   await withApi(async ({ handler, store }) => {
-    const canvas = store.createCanvas({ name: 'revision conflict' })
+    const canvas = store.createCanvas({ name: 'revision policy' })
     const draft = store.createCardDraft(canvas.id, {
       type: 'chart', title: 'stale preview', dataset: 'a.csv', query: 'SELECT 1',
     })
     store.renameCanvas(canvas.id, 'changed after preview', canvas.revision)
     const response = await request(handler, 'POST', PREFIX + '/drafts/' + draft.id + '/confirm', {})
-    assert.equal(response.statusCode, 409)
-    assert.equal(response.json().code, 'REVISION_CONFLICT')
-    assert.equal(store.getCanvas(canvas.id).cards.length, 0)
-    assert.equal((await request(handler, 'GET', PREFIX + '/drafts')).json().drafts.length, 1)
-  })
-})
-
-test('a newer add draft supersedes the old same-canvas draft and only the latest can be confirmed', async () => {
-  await withApi(async ({ handler, store }) => {
-    const canvas = store.createCanvas({ name: '反馈重预览' })
-    const otherCanvas = store.createCanvas({ name: '其它画布' })
-    const old = store.createCardDraft(canvas.id, { type: 'chart', title: '旧预览', dataset: 'sales.csv', query: '旧口径' })
-    store.createCardDraft(otherCanvas.id, { type: 'chart', title: '其它画布预览', dataset: 'other.csv', query: '其它口径' })
-    const latest = store.createCardDraft(canvas.id, { type: 'chart', title: '反馈后新预览', dataset: 'sales.csv', query: '排除退款后的口径' })
-
-    const listed = await request(handler, 'GET', PREFIX + '/drafts')
-    assert.deepEqual(listed.json().drafts.map(draft => draft.card.title), ['其它画布预览', '反馈后新预览'])
-    const oldConfirm = await request(handler, 'POST', PREFIX + '/drafts/' + old.id + '/confirm', {})
-    assert.equal(oldConfirm.statusCode, 409)
-    assert.equal(oldConfirm.json().code, 'DRAFT_SUPERSEDED')
-    assert.equal(store.getCanvas(canvas.id).revision, canvas.revision)
-    assert.equal(store.getCanvas(canvas.id).cards.length, 0)
-
-    const confirmed = await request(handler, 'POST', PREFIX + '/drafts/' + latest.id + '/confirm', {})
-    assert.equal(confirmed.statusCode, 200)
-    assert.equal(store.getCanvas(canvas.id).revision, canvas.revision + 1)
-    assert.equal(store.getCanvas(canvas.id).cards.length, 1)
-    assert.equal(store.getCanvas(canvas.id).cards[0].title, '反馈后新预览')
-    const retry = await request(handler, 'POST', PREFIX + '/drafts/' + latest.id + '/confirm', {})
-    assert.equal(retry.json().idempotent, true)
+    assert.equal(response.statusCode, 200, 'add drafts append to the latest canvas instead of failing')
     assert.equal(store.getCanvas(canvas.id).cards.length, 1)
 
-    const cancelCanvas = store.createCanvas({ name: '取消新预览' })
-    const oldCancel = store.createCardDraft(cancelCanvas.id, { type: 'text', title: '旧文字', text_content: '旧内容' })
-    const newCancel = store.createCardDraft(cancelCanvas.id, { type: 'text', title: '反馈后待取消', text_content: '修订内容' })
-    const cancelled = await request(handler, 'POST', PREFIX + '/drafts/' + newCancel.id + '/cancel', {})
-    assert.equal(cancelled.statusCode, 200)
-    assert.equal((await request(handler, 'POST', PREFIX + '/drafts/' + oldCancel.id + '/confirm', {})).json().code, 'DRAFT_SUPERSEDED')
-    assert.equal(store.getCanvas(cancelCanvas.id).revision, cancelCanvas.revision)
-    assert.equal(store.getCanvas(cancelCanvas.id).cards.length, 0)
+    const updated = store.getCanvas(canvas.id)
+    const updateDraft = store.createCardUpdateDraft(canvas.id, updated.cards[0].id, { title: '更新后' }, updated.revision)
+    store.renameCanvas(canvas.id, 'again', updated.revision)
+    const refused = await request(handler, 'POST', PREFIX + '/drafts/' + updateDraft.id + '/confirm', {})
+    assert.equal(refused.statusCode, 409)
+    assert.equal(refused.json().code, 'REVISION_CONFLICT')
   })
 })
 
