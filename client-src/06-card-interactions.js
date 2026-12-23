@@ -135,7 +135,7 @@
      * three-section skeleton are new. `initialFocus` lets a caller park the
      * first focus somewhere deliberate (a danger confirm parks it on Cancel).
      */
-    function Dialog ({ title, onClose, children, footer, large = false, closeLabel = '关闭', initialFocus, width, height }) {
+    function Dialog ({ title, onClose, children, footer, large = false, closeLabel = '关闭', initialFocus, width, height, bodyStyle }) {
       const ref = useRef(null)
       // Keep the latest onClose without re-running the focus effect: an inline
       // arrow passed by the parent changes identity every render, and tying the
@@ -170,7 +170,7 @@
             type: 'button', style: S.btnIcon, 'data-xc-dialog-close': true,
             onClick: onClose, 'aria-label': closeLabel, title: closeLabel,
           }, h(ToolIcon, { name: 'close', size: 14 }))),
-        h('div', { 'data-xc-dialog-body': true, style: DIALOG.body }, children),
+        h('div', { 'data-xc-dialog-body': true, style: { ...DIALOG.body, ...(bodyStyle || {}) } }, children),
         footer ? h('footer', { 'data-xc-dialog-footer': true, style: DIALOG.footer }, footer) : null))
     }
 

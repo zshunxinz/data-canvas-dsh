@@ -227,28 +227,6 @@
       },
       row: { display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px', flexWrap: 'wrap' },
       toolbarSep: { width: '1px', height: '16px', flex: '0 0 auto', margin: '0 4px', background: 'var(--dsw-alias-border-l1)' },
-      // Off-screen compass: an icon + count in the header, with its list
-      // absolutely positioned so opening it never adds a second line.
-      compass: { position: 'relative', flex: '0 0 auto' },
-      compassSummary: {
-        display: 'inline-flex', alignItems: 'center', gap: '2px',
-        height: '28px', padding: '0 4px', borderRadius: RADIUS.sm,
-        cursor: 'pointer', listStyle: 'none', whiteSpace: 'nowrap',
-        color: 'var(--dsw-alias-label-secondary, inherit)',
-      },
-      compassBadge: {
-        fontSize: '11px', lineHeight: '14px', minWidth: '14px',
-        textAlign: 'center', borderRadius: '7px', padding: '0 4px',
-        background: 'var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.18))',
-      },
-      compassList: {
-        position: 'absolute', top: '100%', right: 0, zIndex: 30,
-        minWidth: '180px', maxHeight: '220px', overflow: 'auto', padding: '4px',
-        borderRadius: RADIUS.lg,
-        border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.25))',
-        background: 'var(--dsw-menu-surface-fill, var(--dsw-alias-bg-overlay, #222))',
-        boxShadow: 'var(--dsw-elevation-panel, 0 10px 30px rgba(0,0,0,.28))',
-      },
       // Ghost button: transparent until hovered, like the shell's own controls.
       btn: {
         fontFamily: 'inherit',
@@ -408,13 +386,11 @@
      * has no CSS layout pass to query, and guessing slightly small only means one
      * extra item lands in ⋯ rather than an overflowing row.
      *
-     * Two tiers keep this predictable:
-     *   1. `TOOLBAR_FOLD_ORDER` — the secondary actions (refresh, exports, the
-     *      card-count meta, palette, arrange) fold first, least valuable first.
-     *   2. `TOOLBAR_CORE_FOLD_ORDER` — only if even the folded core cannot fit,
-     *      the reading/navigation controls fold too. Undo, search, zoom and the
-     *      settings entry are the last things to go, so the header always keeps
-     *      its primary affordances reachable for as long as they physically fit.
+     * Exports and backups no longer participate: they live in Canvas settings,
+     * together with their explanations. Layout combines tidy-up and templates,
+     * and text-labelled controls keep the icon-only part of the header small.
+     * The remaining items fold in `TOOLBAR_FOLD_ORDER`, least valuable first;
+     * palette, zoom, off-screen navigation and settings are the last to go.
      *
      * The title shrinks from full to minimum before anything folds at all — it is
      * the one element that loses width without losing function.
@@ -422,23 +398,18 @@
      * `planToolbar(Infinity)` — the un-measured case — keeps everything inline,
      * so a host that never reports a width still renders the full toolbar.
      */
-    const TOOLBAR_ITEMS = ['toggle', 'title', 'meta', 'palette', 'undo', 'redo', 'arrange',
-      'search', 'zoom', 'fit', 'templates', 'export-png', 'export-html', 'backup', 'refresh',
-      'compass', 'settings']
+    const TOOLBAR_ITEMS = ['toggle', 'title', 'meta', 'palette', 'undo', 'redo', 'layout',
+      'search', 'zoom', 'fit', 'refresh', 'compass', 'settings']
     const TOOLBAR_COST = {
-      toggle: 28, meta: 92, palette: 78, undo: 28, redo: 28, arrange: 28, search: 28,
-      zoom: 66, fit: 28, templates: 28, 'export-png': 28, 'export-html': 28, backup: 28,
-      refresh: 28, compass: 46, settings: 28, more: 28,
+      toggle: 28, meta: 92, palette: 78, undo: 28, redo: 28, layout: 70, search: 28,
+      zoom: 66, fit: 82, refresh: 28, compass: 96, settings: 64, more: 28,
     }
     const TOOLBAR_TITLE_FULL = 118
     const TOOLBAR_TITLE_MIN = 56
     const TOOLBAR_GAP = 4
-    // Least valuable first. `refresh`/`backup`/`meta` go before the exports, and
-    // the reading/navigation controls (fit, compass, settings) never fold at
-    // all — a narrow header that cannot reach its own content is worse than a
-    // crowded one.
-    const TOOLBAR_FOLD_ORDER = ['refresh', 'backup', 'meta', 'export-html', 'export-png',
-      'arrange', 'fit', 'templates', 'redo', 'undo', 'search']
+    // Least valuable first. Text-labelled layout/fit controls are secondary;
+    // palette, zoom, compass and settings stay reachable at any width.
+    const TOOLBAR_FOLD_ORDER = ['meta', 'layout', 'fit', 'refresh', 'redo', 'undo', 'search']
     // Selects whose own hooks tests drive with onChange, plus the structural
     // controls, always stay inline.
     const TOOLBAR_NEVER_FOLDS = ['toggle', 'title', 'palette', 'zoom', 'compass', 'settings']
@@ -486,7 +457,10 @@
       plus: 'M8 3.4v9.2M3.4 8h9.2',
       layout: 'M3 3h10v10H3zM3 6.6h10M6.9 6.6V13',
       archive: 'M3.2 5.6h9.6V13H3.2zM2.6 2.8h10.8v2.8H2.6zM6.6 8.4h2.8',
-      compass: 'M8 2.4v2.6M8 11v2.6M2.4 8h2.6M11 8h2.6M8 12.1a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z',
+      compass: 'M13.5 2.5 9.1 13.5 7.4 8.6 2.5 6.9 13.5 2.5zM7.4 8.6l6.1-6.1',
+      chat: 'M3 3.5h10v7.2H7.6l-2.8 2.1v-2.1H3z',
+      columns: 'M3 3h10v10H3zM6.4 3v10M9.6 3v10',
+      profile: 'M3 13h10M5 11V8M8 11V4M11 11V6',
       settings: 'M3 5.6h10M3 10.4h10M6.4 3.4v4.4M10.6 8.2v4.4',
       more: 'M3.6 8h.01M8 8h.01M12.4 8h.01',
       caret: 'M4.4 6.6 8 10.2l3.6-3.6',
@@ -546,4 +520,23 @@
         ...hoverable(),
         ...buttonProps,
       }, children)
+    }
+
+    /**
+     * A toolbar button whose visible text names the action. Used where a bare
+     * glyph needed a hover tooltip to be understood (layout, fit, settings,
+     * off-screen cards). `trailing` adds the small caret for menu triggers.
+     */
+    function ToolbarButton ({ icon, label, title, onClick, buttonProps = {}, trailing = false }) {
+      return h('button', {
+        type: 'button',
+        title: title || label,
+        'aria-label': title || label,
+        style: { ...S.btn, height: '28px', padding: '0 7px', gap: '4px' },
+        ...hoverable(),
+        ...buttonProps,
+        onClick,
+      }, icon ? h(ToolIcon, { name: icon, size: 14 }) : null,
+      h('span', { 'data-xc-toolbar-label': true }, label),
+      trailing ? h(ToolIcon, { name: 'caret', size: 11 }) : null)
     }

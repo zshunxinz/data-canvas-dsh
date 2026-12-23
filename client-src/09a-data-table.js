@@ -210,7 +210,7 @@
       const lastVisible = visible[visible.length - 1]?.i
       const widthOf = i => fullscreen && i === lastVisible ? undefined : colWidth(i)
       const headers = visible.map(({ column, i }) => h('th', {
-        key: i, title: columnName(i),
+        key: i, title: `${columnName(i)} · 点击排序当前页`,
         onClick: () => cycleSort(i), 'data-xc-sort-col': i,
         style: {
           width: widthOf(i), cursor: 'pointer', userSelect: 'none', textAlign: column.type === 'number' ? 'right' : 'left', padding: '6px 10px', paddingRight: '14px',
@@ -260,10 +260,15 @@
             : null,
           h('span', { style: { flex: '1 1 auto' } }),
           copiedTip ? h('span', { style: { ...S.mutedSmall, whiteSpace: 'nowrap' } }, copiedTip) : null,
-          h(IconButton, { title: fullscreen ? '退出全屏' : '全屏', onClick: () => setFullscreen(value => !value), buttonProps: { 'data-xc-table-fullscreen': tableKey, 'aria-pressed': fullscreen ? 'true' : 'false' } }, h(ToolIcon, { name: fullscreen ? 'collapse' : 'expand' })),
+          fullscreen
+            ? h(ToolbarButton, {
+              icon: 'collapse', label: '退出全屏', title: '退出全屏 (Esc)',
+              onClick: () => setFullscreen(false), buttonProps: { 'data-xc-table-fullscreen-exit': tableKey },
+            })
+            : h(IconButton, { title: '全屏查看表格', onClick: () => setFullscreen(value => !value), buttonProps: { 'data-xc-table-fullscreen': tableKey } }, h(ToolIcon, { name: 'expand' })),
           h(IconButton, { title: '表内搜索', onClick: () => setSearchOpen(open => !open), buttonProps: { 'data-xc-table-search': tableKey, 'aria-expanded': searchOpen ? 'true' : 'false' } }, h(ToolIcon, { name: 'search' })),
-          fullscreen ? null : h(IconButton, { title: '显示列 / 冻结首列', onClick: () => { setColsOpen(open => !open); setProfileOpen(false) }, buttonProps: { 'data-xc-table-columns': tableKey } }, h(ToolIcon, { name: 'panel' })),
-          fullscreen ? null : h(IconButton, { title: '字段画像（当前页）', onClick: () => { setProfileOpen(open => !open); setColsOpen(false) }, buttonProps: { 'data-xc-table-profile': tableKey } }, h(ToolIcon, { name: 'compass' })),
+          fullscreen ? null : h(IconButton, { title: '显示列 / 冻结首列', onClick: () => { setColsOpen(open => !open); setProfileOpen(false) }, buttonProps: { 'data-xc-table-columns': tableKey } }, h(ToolIcon, { name: 'columns' })),
+          fullscreen ? null : h(IconButton, { title: '字段画像（当前页）', onClick: () => { setProfileOpen(open => !open); setColsOpen(false) }, buttonProps: { 'data-xc-table-profile': tableKey } }, h(ToolIcon, { name: 'profile' })),
           h(IconButton, { title: '复制全部结果', onClick: () => { copyAll() }, buttonProps: { 'data-xc-table-copy': tableKey } }, h(ToolIcon, { name: 'copy' })),
           h(IconButton, { title: '导出全部结果 CSV', onClick: () => { exportAll() }, buttonProps: { 'data-xc-table-export': tableKey } }, h(ToolIcon, { name: 'download' })),
           fullscreen ? null : h(IconButton, { title: '刷新当前页', onClick: () => onPage?.(page), buttonProps: { 'data-xc-table-refresh': tableKey, disabled: busy } }, h(ToolIcon, { name: 'refresh' }))),
@@ -344,7 +349,9 @@
 
       const overlay = fullscreen ? h('div', {
         'data-xc-table-fullscreen-overlay': tableKey,
-        style: { position: 'fixed', inset: 0, zIndex: 1300, background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit', display: 'flex', flexDirection: 'column', padding: '8px' },
+        // Below dialogs/popovers (1000+) so cell details can still open above
+        // fullscreen, while still covering the page chrome and side list.
+        style: { position: 'fixed', inset: 0, zIndex: 900, background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit', display: 'flex', flexDirection: 'column', padding: '8px' },
       },
       h('div', { style: { flex: '1 1 0%', minHeight: 0, display: 'flex', minWidth: 0 } }, pane)) : null
 

@@ -232,7 +232,9 @@ window.__ModuleLoader__.load({
         'canvas.searchList': '搜索画布',
         'canvas.searchEmpty': '没有匹配的画布。',
         'canvas.arrange': '一键整理',
-        'canvas.refresh': '刷新',
+        'canvas.layout': '布局',
+        'canvas.layoutHint': '布局工具：一键整理、布局模板',
+        'canvas.refresh': '重新载入画布',
         'canvas.saving': '保存中…',
         'canvas.saved': '已保存',
         'canvas.saveFailed': '保存失败',
@@ -245,6 +247,7 @@ window.__ModuleLoader__.load({
         'canvas.export': '导出 PNG',
         'canvas.exportFailed': '导出失败',
         'canvas.backupExport': '备份 JSON',
+        'canvas.backupExportConfirmLabel': '导出备份',
         'canvas.backupImport': '导入备份',
         'canvas.backupExportConfirm': '备份文件会包含本画布已保存的图表、表格数据和来源说明。请将下载文件保存在可信位置。继续导出？',
         'canvas.backupImportConfirm': '导入会在本机新建一张画布，不会覆盖现有画布。文件中的卡片数据与来源说明会写入本机插件存储。继续？',
@@ -325,7 +328,9 @@ window.__ModuleLoader__.load({
         'canvas.searchList': 'Search canvases',
         'canvas.searchEmpty': 'No canvas matches.',
         'canvas.arrange': 'Tidy up',
-        'canvas.refresh': 'Refresh',
+        'canvas.layout': 'Layout',
+        'canvas.layoutHint': 'Layout tools: tidy up and templates',
+        'canvas.refresh': 'Reload canvas',
         'canvas.saving': 'Saving…',
         'canvas.saved': 'Saved',
         'canvas.saveFailed': 'Save failed',
@@ -338,6 +343,7 @@ window.__ModuleLoader__.load({
         'canvas.export': 'Export PNG',
         'canvas.exportFailed': 'Export failed',
         'canvas.backupExport': 'Backup JSON',
+        'canvas.backupExportConfirmLabel': 'Export backup',
         'canvas.backupImport': 'Import backup',
         'canvas.backupExportConfirm': 'The backup includes this canvas’s saved charts, table data, and source notes. Save the downloaded file in a trusted location. Continue?',
         'canvas.backupImportConfirm': 'Import creates a new local canvas and does not replace existing canvases. Card data and source notes in the file will be stored locally by this plugin. Continue?',
@@ -403,8 +409,8 @@ window.__ModuleLoader__.load({
       'ds.dbType': '类型', 'ds.dbName': '名称', 'ds.dbHost': '主机', 'ds.dbPort': '端口', 'ds.dbDatabase': '数据库', 'ds.dbUser': '用户',
       'ds.dbPassword': '密码', 'ds.dbSsl': '使用 SSL', 'ds.dbTest': '测试连接', 'ds.dbTesting': '连接中…', 'ds.dbConnected': '连接成功',
       'ds.dbSave': '保存连接', 'ds.dbNote': '密码只保存在本机加密凭据里：不会出现在界面、备份、导出文件、日志或 AI 上下文中。', 'ds.dbNeedsSecret': '这份连接来自备份，需要重新填写密码。',
-      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · 最多 5,000 行 · 15s 超时 · Ctrl+Enter 执行',      'settings.backup': '备份', 'settings.backupExport': '导出备份', 'settings.backupExportHint': '把全部画布与布局模板下载为一个 JSON 文件',
-      'settings.backupImport': '导入备份', 'settings.backupImportHint': '从备份文件新建画布与模板，不覆盖现有内容',
+      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · 最多 5,000 行 · 15s 超时 · Ctrl+Enter 执行',      'settings.backup': '备份与导出', 'settings.backupExport': '导出全部画布备份', 'settings.backupExportHint': '把全部画布与布局模板下载为一个 JSON 文件',
+      'settings.backupImport': '导入全部画布备份', 'settings.backupImportHint': '从备份文件新建画布与模板，不覆盖现有内容',
       'settings.backupScope': '备份范围', 'settings.backupNote': '包含全部画布（卡片数据与来源说明）与布局模板；数据源原始表格不包含，需另行导入。',
       'settings.backupExported': '已导出备份', 'settings.backupImported': '已导入备份', 'settings.backupExportFailed': '导出失败', 'settings.backupImportFailed': '导入失败',
       'settings.backupTooLarge': '备份文件超过 8 MiB，无法导入', 'settings.backupCanvases': '张画布', 'settings.backupTemplates': '个模板',
@@ -415,13 +421,17 @@ window.__ModuleLoader__.load({
       'settings.wideHint': '画布横向扩展到 96 列，适合宽屏拼图', 'settings.badgesHint': '卡片右上角显示图表/表格/指标等类型标签',
       'settings.resetZoomHint': '把画布缩放恢复为 100%', 'settings.version': '版本', 'settings.changelog': '最近更新',
       'settings.changelogHint': '查看最近几个版本的变更', 'settings.changelogFile': '更新日志文件',
-      'settings.export': '导出', 'settings.exportHint': 'PNG 保存当前布局，超长画布会分片下载；HTML 包含全部已载入表格行，可离线查看。',      'table.loaded': '已载入行数', 'canvas.settings': '画布设置', 'canvas.snap': '拖拽辅助线与吸附',
+      'settings.currentCanvas': '当前画布', 'settings.workspaceBackup': '整个工作区',
+      'settings.exportPngHint': 'PNG 保存当前布局，超长画布会分片下载。', 'settings.exportHtmlHint': 'HTML 包含全部已载入表格行，可离线查看。',
+      'settings.canvasBackup': '导出当前画布备份', 'settings.canvasBackupHint': '仅包含当前画布的卡片数据与来源说明；不包含数据源原始表格。',
+      'settings.canvasBackupImport': '导入单画布备份', 'settings.canvasBackupImportHint': '从单画布备份新建一张画布，不覆盖现有内容。',
+      'settings.export': '导出', 'settings.exportHint': 'PNG 保存当前布局，超长画布会分片下载；HTML 包含全部已载入表格行，可离线查看。',      'table.loaded': '已载入行数', 'canvas.settings': '画布设置', 'canvas.settingsShort': '设置', 'canvas.snap': '拖拽辅助线与吸附',
       'table.filter': '筛选已载入数据', 'table.column': '全部列', 'table.clear': '清除筛选', 'table.csv': '导出筛选结果 CSV',
       'canvas.templates': '布局模板', 'canvas.saveTemplate': '另存布局模板', 'canvas.templateName': '模板名称（仅保存布局，不含业务数据）',
       'canvas.templateEmpty': '还没有模板。从当前画布另存一份布局开始。', 'canvas.templatePreview': '布局预览',
       'canvas.templateClone': '由此模板创建画布', 'canvas.templateDelete': '删除此模板', 'canvas.templateDeleteConfirm': '删除此模板？已创建的画布不受影响。',
       'canvas.templateNote': '模板仅包含卡片类型、占位标题、尺寸、配色和设置，不带图表/表格数据及来源。',
-      'canvas.outside': '视口外卡片', 'canvas.previous': '上一张', 'canvas.next': '下一张',
+      'canvas.outside': '视口外卡片', 'canvas.outsideShort': '视口外', 'canvas.previous': '上一张', 'canvas.next': '下一张',
       'canvas.wide': '超大画布（横向扩展）', 'canvas.close': '关闭', 'canvas.focus': '放大查看',
       'canvas.badges': '显示卡片类型标签',
       'canvas.search': '搜索卡片', 'canvas.searchEmpty': '没有匹配的卡片', 'canvas.fit': '适应全部',
@@ -450,8 +460,8 @@ window.__ModuleLoader__.load({
       'ds.dbType': 'Engine', 'ds.dbName': 'Name', 'ds.dbHost': 'Host', 'ds.dbPort': 'Port', 'ds.dbDatabase': 'Database', 'ds.dbUser': 'User',
       'ds.dbPassword': 'Password', 'ds.dbSsl': 'Use SSL', 'ds.dbTest': 'Test connection', 'ds.dbTesting': 'Connecting…', 'ds.dbConnected': 'Connected',
       'ds.dbSave': 'Save connection', 'ds.dbNote': 'The password is stored only in the local encrypted credential store: it never appears in the UI, backups, exports, logs or the model context.', 'ds.dbNeedsSecret': 'This connection came from a backup and needs its password again.',
-      'ds.dbSecretSave': 'Save password', 'ds.dbSql': 'SQL', 'ds.dbRun': 'Run', 'ds.dbRunning': 'Running…', 'ds.dbReadOnly': 'Read-only · max 5,000 rows · 15s timeout · Ctrl+Enter to run',      'settings.backup': 'Backup', 'settings.backupExport': 'Export backup', 'settings.backupExportHint': 'Download every canvas and layout template as one JSON file',
-      'settings.backupImport': 'Import backup', 'settings.backupImportHint': 'Create canvases and templates from a backup file; nothing is replaced',
+      'ds.dbSecretSave': 'Save password', 'ds.dbSql': 'SQL', 'ds.dbRun': 'Run', 'ds.dbRunning': 'Running…', 'ds.dbReadOnly': 'Read-only · max 5,000 rows · 15s timeout · Ctrl+Enter to run',      'settings.backup': 'Backup & export', 'settings.backupExport': 'Export all canvases', 'settings.backupExportHint': 'Download every canvas and layout template as one JSON file',
+      'settings.backupImport': 'Import all canvases', 'settings.backupImportHint': 'Create canvases and templates from a backup file; nothing is replaced',
       'settings.backupScope': 'Scope', 'settings.backupNote': 'Includes every canvas (card data and source notes) and layout templates. Raw data-source tables are not included; import those separately.',
       'settings.backupExported': 'Backup exported', 'settings.backupImported': 'Backup imported', 'settings.backupExportFailed': 'Export failed', 'settings.backupImportFailed': 'Import failed',
       'settings.backupTooLarge': 'The backup exceeds 8 MiB and cannot be imported', 'settings.backupCanvases': 'canvases', 'settings.backupTemplates': 'templates',
@@ -462,13 +472,17 @@ window.__ModuleLoader__.load({
       'settings.wideHint': 'Extend the board to 96 columns for wide layouts', 'settings.badgesHint': 'Show the card type badge in the header',
       'settings.resetZoomHint': 'Restore the canvas zoom to 100%', 'settings.version': 'Version', 'settings.changelog': 'Recent updates',
       'settings.changelogHint': 'See what changed in the last releases', 'settings.changelogFile': 'Changelog file',
-      'settings.export': 'Export', 'settings.exportHint': 'PNG keeps the current layout and downloads large canvases in tiles. HTML includes all loaded table rows and opens offline.',      'table.loaded': 'Loaded rows', 'canvas.settings': 'Canvas settings', 'canvas.snap': 'Drag guides and snapping',
+      'settings.currentCanvas': 'Current canvas', 'settings.workspaceBackup': 'Whole workspace',
+      'settings.exportPngHint': 'PNG keeps the current layout and downloads large canvases in tiles.', 'settings.exportHtmlHint': 'HTML includes all loaded table rows and opens offline.',
+      'settings.canvasBackup': 'Export this canvas backup', 'settings.canvasBackupHint': 'Contains this canvas’s card data and source notes only; raw data-source tables are not included.',
+      'settings.canvasBackupImport': 'Import a single-canvas backup', 'settings.canvasBackupImportHint': 'Create a new canvas from a single-canvas backup without replacing anything.',
+      'settings.export': 'Export', 'settings.exportHint': 'PNG keeps the current layout and downloads large canvases in tiles. HTML includes all loaded table rows and opens offline.',      'table.loaded': 'Loaded rows', 'canvas.settings': 'Canvas settings', 'canvas.settingsShort': 'Settings', 'canvas.snap': 'Drag guides and snapping',
       'table.filter': 'Filter loaded data', 'table.column': 'All columns', 'table.clear': 'Clear filters', 'table.csv': 'Export filtered CSV',
       'canvas.templates': 'Layout templates', 'canvas.saveTemplate': 'Save layout template', 'canvas.templateName': 'Template name (layout only, no business data)',
       'canvas.templateEmpty': 'No templates. Save the current canvas layout to begin.', 'canvas.templatePreview': 'Layout preview',
       'canvas.templateClone': 'Create canvas from template', 'canvas.templateDelete': 'Delete this template', 'canvas.templateDeleteConfirm': 'Delete this template? Existing canvases are unaffected.',
       'canvas.templateNote': 'Templates contain types, placeholder titles, layout, palette and settings only; no chart/table payload or provenance.',
-      'canvas.outside': 'Cards outside viewport', 'canvas.previous': 'Previous card', 'canvas.next': 'Next card',
+      'canvas.outside': 'Cards outside viewport', 'canvas.outsideShort': 'Off-screen', 'canvas.previous': 'Previous card', 'canvas.next': 'Next card',
       'canvas.wide': 'Wide canvas (horizontal expansion)', 'canvas.close': 'Close', 'canvas.focus': 'Expand card',
       'canvas.badges': 'Show card type labels',
       'canvas.search': 'Find cards', 'canvas.searchEmpty': 'No matching cards', 'canvas.fit': 'Fit all',
@@ -1079,28 +1093,6 @@ window.__ModuleLoader__.load({
       },
       row: { display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px', flexWrap: 'wrap' },
       toolbarSep: { width: '1px', height: '16px', flex: '0 0 auto', margin: '0 4px', background: 'var(--dsw-alias-border-l1)' },
-      // Off-screen compass: an icon + count in the header, with its list
-      // absolutely positioned so opening it never adds a second line.
-      compass: { position: 'relative', flex: '0 0 auto' },
-      compassSummary: {
-        display: 'inline-flex', alignItems: 'center', gap: '2px',
-        height: '28px', padding: '0 4px', borderRadius: RADIUS.sm,
-        cursor: 'pointer', listStyle: 'none', whiteSpace: 'nowrap',
-        color: 'var(--dsw-alias-label-secondary, inherit)',
-      },
-      compassBadge: {
-        fontSize: '11px', lineHeight: '14px', minWidth: '14px',
-        textAlign: 'center', borderRadius: '7px', padding: '0 4px',
-        background: 'var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.18))',
-      },
-      compassList: {
-        position: 'absolute', top: '100%', right: 0, zIndex: 30,
-        minWidth: '180px', maxHeight: '220px', overflow: 'auto', padding: '4px',
-        borderRadius: RADIUS.lg,
-        border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.25))',
-        background: 'var(--dsw-menu-surface-fill, var(--dsw-alias-bg-overlay, #222))',
-        boxShadow: 'var(--dsw-elevation-panel, 0 10px 30px rgba(0,0,0,.28))',
-      },
       // Ghost button: transparent until hovered, like the shell's own controls.
       btn: {
         fontFamily: 'inherit',
@@ -1260,13 +1252,11 @@ window.__ModuleLoader__.load({
      * has no CSS layout pass to query, and guessing slightly small only means one
      * extra item lands in ⋯ rather than an overflowing row.
      *
-     * Two tiers keep this predictable:
-     *   1. `TOOLBAR_FOLD_ORDER` — the secondary actions (refresh, exports, the
-     *      card-count meta, palette, arrange) fold first, least valuable first.
-     *   2. `TOOLBAR_CORE_FOLD_ORDER` — only if even the folded core cannot fit,
-     *      the reading/navigation controls fold too. Undo, search, zoom and the
-     *      settings entry are the last things to go, so the header always keeps
-     *      its primary affordances reachable for as long as they physically fit.
+     * Exports and backups no longer participate: they live in Canvas settings,
+     * together with their explanations. Layout combines tidy-up and templates,
+     * and text-labelled controls keep the icon-only part of the header small.
+     * The remaining items fold in `TOOLBAR_FOLD_ORDER`, least valuable first;
+     * palette, zoom, off-screen navigation and settings are the last to go.
      *
      * The title shrinks from full to minimum before anything folds at all — it is
      * the one element that loses width without losing function.
@@ -1274,23 +1264,18 @@ window.__ModuleLoader__.load({
      * `planToolbar(Infinity)` — the un-measured case — keeps everything inline,
      * so a host that never reports a width still renders the full toolbar.
      */
-    const TOOLBAR_ITEMS = ['toggle', 'title', 'meta', 'palette', 'undo', 'redo', 'arrange',
-      'search', 'zoom', 'fit', 'templates', 'export-png', 'export-html', 'backup', 'refresh',
-      'compass', 'settings']
+    const TOOLBAR_ITEMS = ['toggle', 'title', 'meta', 'palette', 'undo', 'redo', 'layout',
+      'search', 'zoom', 'fit', 'refresh', 'compass', 'settings']
     const TOOLBAR_COST = {
-      toggle: 28, meta: 92, palette: 78, undo: 28, redo: 28, arrange: 28, search: 28,
-      zoom: 66, fit: 28, templates: 28, 'export-png': 28, 'export-html': 28, backup: 28,
-      refresh: 28, compass: 46, settings: 28, more: 28,
+      toggle: 28, meta: 92, palette: 78, undo: 28, redo: 28, layout: 70, search: 28,
+      zoom: 66, fit: 82, refresh: 28, compass: 96, settings: 64, more: 28,
     }
     const TOOLBAR_TITLE_FULL = 118
     const TOOLBAR_TITLE_MIN = 56
     const TOOLBAR_GAP = 4
-    // Least valuable first. `refresh`/`backup`/`meta` go before the exports, and
-    // the reading/navigation controls (fit, compass, settings) never fold at
-    // all — a narrow header that cannot reach its own content is worse than a
-    // crowded one.
-    const TOOLBAR_FOLD_ORDER = ['refresh', 'backup', 'meta', 'export-html', 'export-png',
-      'arrange', 'fit', 'templates', 'redo', 'undo', 'search']
+    // Least valuable first. Text-labelled layout/fit controls are secondary;
+    // palette, zoom, compass and settings stay reachable at any width.
+    const TOOLBAR_FOLD_ORDER = ['meta', 'layout', 'fit', 'refresh', 'redo', 'undo', 'search']
     // Selects whose own hooks tests drive with onChange, plus the structural
     // controls, always stay inline.
     const TOOLBAR_NEVER_FOLDS = ['toggle', 'title', 'palette', 'zoom', 'compass', 'settings']
@@ -1338,7 +1323,10 @@ window.__ModuleLoader__.load({
       plus: 'M8 3.4v9.2M3.4 8h9.2',
       layout: 'M3 3h10v10H3zM3 6.6h10M6.9 6.6V13',
       archive: 'M3.2 5.6h9.6V13H3.2zM2.6 2.8h10.8v2.8H2.6zM6.6 8.4h2.8',
-      compass: 'M8 2.4v2.6M8 11v2.6M2.4 8h2.6M11 8h2.6M8 12.1a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z',
+      compass: 'M13.5 2.5 9.1 13.5 7.4 8.6 2.5 6.9 13.5 2.5zM7.4 8.6l6.1-6.1',
+      chat: 'M3 3.5h10v7.2H7.6l-2.8 2.1v-2.1H3z',
+      columns: 'M3 3h10v10H3zM6.4 3v10M9.6 3v10',
+      profile: 'M3 13h10M5 11V8M8 11V4M11 11V6',
       settings: 'M3 5.6h10M3 10.4h10M6.4 3.4v4.4M10.6 8.2v4.4',
       more: 'M3.6 8h.01M8 8h.01M12.4 8h.01',
       caret: 'M4.4 6.6 8 10.2l3.6-3.6',
@@ -1398,6 +1386,25 @@ window.__ModuleLoader__.load({
         ...hoverable(),
         ...buttonProps,
       }, children)
+    }
+
+    /**
+     * A toolbar button whose visible text names the action. Used where a bare
+     * glyph needed a hover tooltip to be understood (layout, fit, settings,
+     * off-screen cards). `trailing` adds the small caret for menu triggers.
+     */
+    function ToolbarButton ({ icon, label, title, onClick, buttonProps = {}, trailing = false }) {
+      return h('button', {
+        type: 'button',
+        title: title || label,
+        'aria-label': title || label,
+        style: { ...S.btn, height: '28px', padding: '0 7px', gap: '4px' },
+        ...hoverable(),
+        ...buttonProps,
+        onClick,
+      }, icon ? h(ToolIcon, { name: icon, size: 14 }) : null,
+      h('span', { 'data-xc-toolbar-label': true }, label),
+      trailing ? h(ToolIcon, { name: 'caret', size: 11 }) : null)
     }
 
 // ── 04b-ui-kit.js ─────────────────────────────────────────────────────────
@@ -2892,7 +2899,7 @@ window.__ModuleLoader__.load({
      * three-section skeleton are new. `initialFocus` lets a caller park the
      * first focus somewhere deliberate (a danger confirm parks it on Cancel).
      */
-    function Dialog ({ title, onClose, children, footer, large = false, closeLabel = '关闭', initialFocus, width, height }) {
+    function Dialog ({ title, onClose, children, footer, large = false, closeLabel = '关闭', initialFocus, width, height, bodyStyle }) {
       const ref = useRef(null)
       // Keep the latest onClose without re-running the focus effect: an inline
       // arrow passed by the parent changes identity every render, and tying the
@@ -2927,7 +2934,7 @@ window.__ModuleLoader__.load({
             type: 'button', style: S.btnIcon, 'data-xc-dialog-close': true,
             onClick: onClose, 'aria-label': closeLabel, title: closeLabel,
           }, h(ToolIcon, { name: 'close', size: 14 }))),
-        h('div', { 'data-xc-dialog-body': true, style: DIALOG.body }, children),
+        h('div', { 'data-xc-dialog-body': true, style: { ...DIALOG.body, ...(bodyStyle || {}) } }, children),
         footer ? h('footer', { 'data-xc-dialog-footer': true, style: DIALOG.footer }, footer) : null))
     }
 
@@ -3931,7 +3938,7 @@ window.__ModuleLoader__.load({
       }, h('span', { style: { width: '18px', height: '18px', borderRadius: '50%', background: 'var(--dsw-alias-bg-base, #fff)', boxShadow: '0 1px 2px rgba(0,0,0,.25)' } }))
     }
 
-    function CanvasSettingsDialog ({ t, settings, error, saving, onChange, onResetZoom, changelog, onImported, onClose }) {
+    function CanvasSettingsDialog ({ t, settings, error, saving, onChange, onResetZoom, changelog, onImported, onClose, exporting = false, onExport, onExportCanvasBackup, onImportCanvasBackup }) {
       const [pane, setPane] = useState('display')
       const [changelogOpen, setChangelogOpen] = useState(false)
       const sections = [
@@ -3941,7 +3948,6 @@ window.__ModuleLoader__.load({
         { id: 'about', label: t('settings.about') },
       ]
       const display = h('div', { 'data-xc-settings-pane': 'display' },
-        error ? h('div', { style: { ...S.errorBox, marginBottom: '8px' } }, error) : null,
         h(SettingsRow, { label: t('canvas.snap'), hint: t('settings.snapHint'), control: h(SettingSwitch, { checked: settings.snap, disabled: saving, onChange: value => onChange('snap', value), dataAttrs: { 'data-xc-setting': 'snap' } }) }),
         h(SettingsRow, { label: t('canvas.wide'), hint: t('settings.wideHint'), control: h(SettingSwitch, { checked: settings.wide, disabled: saving, onChange: value => onChange('wide', value), dataAttrs: { 'data-xc-setting': 'wide' } }) }),
         h(SettingsRow, { label: t('canvas.badges'), hint: t('settings.badgesHint'), control: h(SettingSwitch, { checked: settings.badges, disabled: saving, onChange: value => onChange('badges', value), dataAttrs: { 'data-xc-setting': 'badges' } }) }),
@@ -3959,8 +3965,36 @@ window.__ModuleLoader__.load({
             ? h('button', { type: 'button', style: S.btn, 'data-xc-changelog': true, onClick: () => setChangelogOpen(true) }, t('settings.changelog'))
             : h('span', { style: S.mutedSmall }, '—'),
         }),
-        h(SettingsRow, { label: t('settings.changelogFile'), control: h('span', { style: S.mutedSmall }, 'CHANGELOG.md') }),
-        h(SettingsRow, { label: t('settings.export'), hint: t('settings.exportHint') }))
+        h(SettingsRow, { label: t('settings.changelogFile'), control: h('span', { style: S.mutedSmall }, 'CHANGELOG.md') }))
+      const groupStyle = { margin: '4px 0 2px', fontSize: FS, fontWeight: 500, color: 'var(--dsw-alias-label-secondary, inherit)' }
+      const backup = h('div', { 'data-xc-settings-pane': 'backup' },
+        h('h3', { style: groupStyle, 'data-xc-settings-group': 'canvas' }, t('settings.currentCanvas')),
+        h(SettingsRow, {
+          label: t('canvas.export'), hint: t('settings.exportPngHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-export-png': true, disabled: exporting, onClick: () => onExport?.(),
+          }, exporting ? t('canvas.exporting') : t('canvas.export')),
+        }),
+        h(SettingsRow, {
+          label: t('canvas.exportHtml'), hint: t('settings.exportHtmlHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-export-html': true, disabled: exporting, onClick: () => onExport?.('html'),
+          }, exporting ? t('canvas.exporting') : t('canvas.exportHtml')),
+        }),
+        h(SettingsRow, {
+          label: t('settings.canvasBackup'), hint: t('settings.canvasBackupHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-export-backup': true, disabled: exporting, onClick: () => onExportCanvasBackup?.(),
+          }, t('canvas.backupExport')),
+        }),
+        h(SettingsRow, {
+          label: t('settings.canvasBackupImport'), hint: t('settings.canvasBackupImportHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-import-backup': true, disabled: exporting, onClick: () => onImportCanvasBackup?.(),
+          }, t('canvas.backupImport')),
+        }),
+        h('h3', { style: { ...groupStyle, marginTop: '18px' }, 'data-xc-settings-group': 'workspace' }, t('settings.workspaceBackup')),
+        h(BackupSection, { t, onImported }))
       return h(Dialog, {
         title: t('canvas.settings'), onClose, closeLabel: t('canvas.close'),
         width: 'min(920px, 94vw)', height: 'min(620px, 88vh)',
@@ -3984,7 +4018,8 @@ window.__ModuleLoader__.load({
         onClick: () => setPane(section.id),
       }, section.label))),
       h('div', { style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, overflow: 'auto', padding: '12px 18px' }, 'data-xc-settings-content': pane },
-        pane === 'display' ? display : pane === 'backup' ? h('div', { 'data-xc-settings-pane': 'backup' }, h(BackupSection, { t, onImported })) : pane === 'storage' ? h('div', { 'data-xc-settings-pane': 'storage' }, h(StorageSection, { t })) : about),
+        error ? h('div', { style: { ...S.errorBox, marginBottom: '8px' }, 'data-xc-settings-error': true }, error) : null,
+        pane === 'display' ? display : pane === 'backup' ? backup : pane === 'storage' ? h('div', { 'data-xc-settings-pane': 'storage' }, h(StorageSection, { t })) : about),
       changelogOpen ? h(ChangelogDialog, { data: changelog, onClose: () => setChangelogOpen(false) }) : null))
     }
 
@@ -4173,6 +4208,27 @@ window.__ModuleLoader__.load({
       const rowPitch = 22
       const closeSettings = useCallback(() => setSettingsOpen(false), [])
       const closeFocus = useCallback(() => setFocusId(null), [])
+      // Arrow keys move between cards while focus preview is open. A text
+      // field inside the preview (for example the table search) keeps its
+      // normal caret behaviour.
+      useEffect(() => {
+        if (!focusId) return undefined
+        const onKey = event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          const target = event.target
+          if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+          const cards = canvas?.cards || []
+          const index = cards.findIndex(card => card.id === focusId)
+          if (index < 0) return
+          const next = cards[index + (event.key === 'ArrowRight' ? 1 : -1)]
+          if (!next) return
+          event.preventDefault?.()
+          setFocusId(next.id)
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [focusId, canvas?.cards])
       const closeSearch = useCallback(() => setSearchOpen(false), [])
       const closeTemplates = useCallback(() => setTemplatesOpen(false), [])
       const toggleSelection = useCallback(id => setSelection(previous => {
@@ -4670,7 +4726,7 @@ window.__ModuleLoader__.load({
         if (!canvas || exporting) return
         setConfirmState({
           title: t('canvas.backupExport'),
-          confirmLabel: t('canvas.export'),
+          confirmLabel: t('canvas.backupExportConfirmLabel'),
           body: t('canvas.backupExportConfirm'),
           onConfirm: () => { setConfirmState(null); runExportBackup() },
         })
@@ -5303,6 +5359,7 @@ window.__ModuleLoader__.load({
         options: PALETTE_NAMES.map(name => ({ value: name, label: t(`theme.palette.${name}`) })),
         onChange: next => setTheme({ ...theme, palette: next }),
         ariaLabel: t('theme.palette'),
+        title: t('theme.palette'),
         dataAttrs: { 'data-xc-theme-palette': 'true' },
         triggerStyle: { height: '28px', padding: '0 6px' },
       })
@@ -5319,43 +5376,63 @@ window.__ModuleLoader__.load({
         triggerStyle: { height: '28px', padding: '0 4px' },
       })
 
-      // Off-screen cards: an icon + count. The list is a <details> child so it
-      // stays in the tree (keyboard reachable) and is absolutely positioned, so
-      // opening it never grows the header to a second line.
+      // Off-screen cards: a labelled button that opens the shared fixed
+      // ContextMenu. The old <details> list lived inside the header's
+      // `overflow: hidden`, which clipped the entries below the fold.
+      const openCompass = event => {
+        const rect = event?.currentTarget?.getBoundingClientRect?.() || { left: 8, bottom: 40 }
+        setMenu({
+          kind: 'compass',
+          x: Math.max(8, rect.left),
+          y: rect.bottom + 4,
+          items: outsideCards.map(c => ({
+            id: `compass-${c.id}`, text: `${c.direction} ${c.title}`,
+            data: { 'data-xc-compass-card': c.id },
+            onSelect: () => locateCard(c.id),
+          })),
+        })
+      }
       const compass = settings.wide && outsideCards.length
-        ? h('details', { style: S.compass, 'data-xc-compass': true },
-          h('summary', { style: S.compassSummary, title: t('canvas.outside'), 'aria-label': t('canvas.outside') },
-            h(ToolIcon, { name: 'compass' }),
-            h('span', { style: S.compassBadge }, String(outsideCards.length))),
-          h('div', { style: S.compassList, role: 'menu' },
-            ...outsideCards.map(c => h('button', {
-              key: c.id, type: 'button', role: 'menuitem',
-              style: { ...S.menuItem(false), width: '100%' },
-              'data-xc-compass-card': c.id,
-              onClick: () => locateCard(c.id),
-            }, `${c.direction} ${c.title}`))))
+        ? h(ToolbarButton, {
+          icon: 'compass',
+          label: `${t('canvas.outsideShort')} ${outsideCards.length}`,
+          title: t('canvas.outside'),
+          onClick: openCompass,
+          buttonProps: {
+            'data-xc-compass': true,
+            'aria-haspopup': 'menu',
+            'aria-expanded': menu?.kind === 'compass' ? 'true' : 'false',
+          },
+        })
         : null
+
+      // Layout is one labelled menu instead of two cryptic icons (the old grid
+      // meant "tidy" and the old split-panel glyph meant both template and HTML).
+      const layoutMenuItems = [
+        { id: 'arrange-menu', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
+          text: t('canvas.arrange'), onSelect: onArrange },
+        { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
+          text: t('canvas.templates'), onSelect: openTemplates },
+      ]
+      const openLayoutMenu = event => {
+        const rect = event?.currentTarget?.getBoundingClientRect?.() || { left: 8, bottom: 40 }
+        setMenu({ kind: 'layout', x: Math.max(8, rect.left), y: rect.bottom + 4, items: layoutMenuItems })
+      }
 
       // The ⋯ menu mirrors whatever folded, so the two can never drift: each
       // entry is emitted only when its inline counterpart is absent.
       const overflowGroups = [
         [
-          !inline.has('export-png') && { id: 'export-png', data: { 'data-xc-export': 'true' }, iconName: 'download',
-            text: exporting ? t('canvas.exporting') : t('canvas.export'), onSelect: () => onExport() },
-          !inline.has('export-html') && { id: 'export-html', data: { 'data-xc-export-html': true }, iconName: 'open',
-            text: t('canvas.exportHtml'), onSelect: () => onExport('html') },
-          !inline.has('backup') && { id: 'export-backup', data: { 'data-xc-export-backup': true }, iconName: 'archive',
-            text: t('canvas.backupExport'), onSelect: onExportBackup },
+          !inline.has('layout') && { id: 'arrange-menu', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
+            text: t('canvas.arrange'), onSelect: onArrange },
+          !inline.has('layout') && { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
+            text: t('canvas.templates'), onSelect: openTemplates },
         ],
         [
-          !inline.has('refresh') && { id: 'refresh', data: { 'data-xc-refresh': true }, iconName: 'refresh',
+          !inline.has('refresh') && { id: 'refresh', data: { 'data-xc-refresh-menu': true }, iconName: 'refresh',
             text: t('canvas.refresh'), onSelect: () => loadCanvas(canvas.id) },
-          !inline.has('arrange') && { id: 'arrange', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
-            text: t('canvas.arrange'), onSelect: onArrange },
           !inline.has('fit') && { id: 'fit', data: { 'data-xc-fit-menu': true }, iconName: 'fit',
             text: t('canvas.fit'), onSelect: fitAll },
-          !inline.has('templates') && { id: 'templates', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
-            text: t('canvas.templates'), onSelect: openTemplates },
           !inline.has('search') && { id: 'search', data: { 'data-xc-search-menu': true }, iconName: 'search',
             text: t('canvas.search'), onSelect: () => { setSearchQuery(''); setSearchOpen(true) } },
         ],
@@ -5371,9 +5448,10 @@ window.__ModuleLoader__.load({
       // One divider between groups, never two in a row.
       const overflowMenuItems = overflowGroups
         .flatMap((group, index) => (index > 0 && group.length ? [{ separator: true }, ...group] : group))
+      const hasOverflowActions = overflowMenuItems.length > 0
       const openToolbarMenu = event => {
         const rect = event.currentTarget.getBoundingClientRect()
-        setMenu({ x: Math.max(8, rect.right - 180), y: rect.bottom + 4, items: overflowMenuItems })
+        setMenu({ kind: 'more', x: Math.max(8, rect.right - 180), y: rect.bottom + 4, items: overflowMenuItems })
       }
 
       // The header is the shared `PageHeader`: same 48px line, same 16px inset,
@@ -5386,37 +5464,35 @@ window.__ModuleLoader__.load({
       inline.has('palette') && (inline.has('undo') || inline.has('redo')) ? h('span', { 'data-xc-toolbar-sep': 'palette', style: S.toolbarSep }) : null,
       inline.has('undo') ? h(IconButton, { title: `${t('canvas.undo')} (Ctrl+Z)`, onClick: onUndo, buttonProps: { 'data-xc-undo': 'true' } }, h(ToolIcon, { name: 'undo' })) : null,
       inline.has('redo') ? h(IconButton, { title: `${t('canvas.redo')} (Ctrl+Shift+Z)`, onClick: onRedo, buttonProps: { 'data-xc-redo': 'true' } }, h(ToolIcon, { name: 'redo' })) : null,
-      (inline.has('undo') || inline.has('redo')) && (inline.has('arrange') || inline.has('search') || inline.has('zoom') || inline.has('fit')) ? h('span', { 'data-xc-toolbar-sep': 'view', style: S.toolbarSep }) : null,
-      inline.has('arrange') ? h(IconButton, { title: t('canvas.arrange'), onClick: onArrange, buttonProps: { 'data-xc-arrange': 'true' } }, h(ToolIcon, { name: 'arrange' })) : null,
+      (inline.has('undo') || inline.has('redo')) && (inline.has('layout') || inline.has('search') || inline.has('zoom') || inline.has('fit')) ? h('span', { 'data-xc-toolbar-sep': 'view', style: S.toolbarSep }) : null,
+      inline.has('layout') ? h(ToolbarButton, {
+        icon: 'layout', label: t('canvas.layout'), title: t('canvas.layoutHint'), trailing: true, onClick: openLayoutMenu,
+        buttonProps: { 'data-xc-layout': true, 'aria-haspopup': 'menu', 'aria-expanded': menu?.kind === 'layout' ? 'true' : 'false' },
+      }) : null,
       inline.has('search') ? h(IconButton, { title: t('canvas.search'), onClick: () => { setSearchQuery(''); setSearchOpen(true) }, buttonProps: { 'data-xc-search': 'true' } }, h(ToolIcon, { name: 'search' })) : null,
       inline.has('zoom') ? zoomSelect : null,
-      inline.has('fit') ? h(IconButton, { title: t('canvas.fit'), onClick: fitAll, buttonProps: { 'data-xc-fit': 'true' } }, h(ToolIcon, { name: 'fit' })) : null,
-      inline.has('templates') ? h(IconButton, { title: t('canvas.templates'), onClick: openTemplates, buttonProps: { 'data-xc-templates': 'true' } }, h(ToolIcon, { name: 'layout' })) : null,
-      (inline.has('arrange') || inline.has('search') || inline.has('zoom') || inline.has('fit') || inline.has('templates')) && (inline.has('export-png') || inline.has('export-html') || inline.has('backup') || inline.has('refresh')) ? h('span', { 'data-xc-toolbar-sep': 'io', style: S.toolbarSep }) : null,
-      inline.has('export-png')
-        ? h(IconButton, { title: exporting ? t('canvas.exporting') : t('canvas.export'), onClick: () => onExport(), buttonProps: { 'data-xc-export': 'true', disabled: exporting } }, h(ToolIcon, { name: 'download' }))
-        : null,
-      inline.has('export-html')
-        ? h(IconButton, { title: t('canvas.exportHtml'), onClick: () => onExport('html'), buttonProps: { 'data-xc-export-html': 'true', disabled: exporting } }, h(ToolIcon, { name: 'layout' }))
-        : null,
-      inline.has('backup')
-        ? h(IconButton, { title: t('canvas.backupExport'), onClick: onExportBackup, buttonProps: { 'data-xc-export-backup': 'true', disabled: exporting } }, h(ToolIcon, { name: 'archive' }))
-        : null,
+      inline.has('fit') ? h(ToolbarButton, {
+        icon: 'fit', label: t('canvas.fit'), title: t('canvas.fit'), onClick: fitAll,
+        buttonProps: { 'data-xc-fit': true },
+      }) : null,
       inline.has('refresh')
         ? h(IconButton, { title: t('canvas.refresh'), onClick: () => loadCanvas(canvas.id), buttonProps: { 'data-xc-refresh': 'true' } }, h(ToolIcon, { name: 'refresh' }))
         : null,
-      inline.has('compass') ? compass : null,
-      // The ⋯ only appears once something actually folded, so a wide header
-      // stays uncluttered.
-      toolbarPlan.overflow.size
+      compass,
+      // The ⋯ only appears once an actual action folded, so a wide header stays
+      // uncluttered and a folded meta line alone never creates an empty menu.
+      hasOverflowActions
         ? h(IconButton, { title: t('canvas.more'), onClick: openToolbarMenu, buttonProps: { 'data-xc-more': 'true', 'aria-haspopup': 'menu' } }, h(ToolIcon, { name: 'more' }))
         : null,
-      h(IconButton, { title: t('canvas.settings'), onClick: () => setSettingsOpen(true), buttonProps: { 'data-xc-settings': 'true' } }, h(ToolIcon, { name: 'settings' })),
+      h(ToolbarButton, {
+        icon: 'settings', label: t('canvas.settingsShort'), title: t('canvas.settings'),
+        onClick: () => setSettingsOpen(true), buttonProps: { 'data-xc-settings': true },
+      }),
       ].filter(Boolean)
 
       const toolbar = h(PageHeader, {
         headerRef,
-        data: { 'data-xc-toolbar': toolbarWidth === null ? 'unmeasured' : (toolbarPlan.overflow.size ? 'compact' : 'full') },
+        data: { 'data-xc-toolbar': toolbarWidth === null ? 'unmeasured' : (hasOverflowActions ? 'compact' : 'full') },
         // Verbatim clone of the shell's sidebar toggle: same classes it uses,
         // same 28x28 ghost button, same glyph.
         toggle: h('button', {
@@ -5434,7 +5510,7 @@ window.__ModuleLoader__.load({
         // `meta` folds like any other secondary control, but the canvas name is
         // never dropped: without it the header would not say which canvas this is.
         meta: inline.has('meta')
-          ? `${canvas.name} · ${canvas.cards.length} ${t('canvas.cardCount')} · ${t('canvas.revision')} ${canvas.revision}`
+          ? `${canvas.name} · ${canvas.cards.length} ${t('canvas.cardCount')}`
           : canvas.name,
         actions: headerActions,
       })
@@ -5543,11 +5619,10 @@ window.__ModuleLoader__.load({
             x: event.clientX,
             y: event.clientY,
             items: [
-              // View → content → backup → danger last, in its own group.
+              // View → danger last, in its own group. Backup/import live in
+              // Canvas settings so the board menu stays about the canvas.
               { id: 'arrange-canvas', text: t('canvas.arrange'), iconName: 'arrange', onSelect: onArrange },
               { id: 'refresh-canvas', text: t('canvas.refresh'), iconName: 'refresh', onSelect: () => loadCanvas(canvas.id) },
-              { separator: true },
-              { id: 'import-backup', data: { 'data-xc-backup-import': 'true' }, text: t('canvas.backupImport'), iconName: 'archive', onSelect: openBackupPicker },
               { separator: true },
               { id: 'delete-canvas', text: t('canvas.deleteCanvas'), iconName: 'trash', danger: true, onSelect: () => onDelete(canvas.id) },
               ...(selection.size > 0 ? [
@@ -5617,13 +5692,25 @@ window.__ModuleLoader__.load({
         settingsOpen ? h(CanvasSettingsDialog, {
           t, settings, error, saving: saveState === 'saving',
           onChange: changeSetting, onResetZoom: () => setZoom(1), changelog, onImported: reloadList, onClose: closeSettings,
+          exporting, onExport, onExportCanvasBackup: onExportBackup, onImportCanvasBackup: openBackupPicker,
         }) : null,
-        focusCard ? h(Dialog, { title: focusCard.title, onClose: closeFocus, large: true, closeLabel: t('canvas.close') },
-          h('div', { style: S.row },
-            h('button', { type: 'button', style: S.btn, disabled: canvas.cards.indexOf(focusCard) === 0, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) - 1].id) }, t('canvas.previous')),
+        focusCard ? h(Dialog, {
+          title: focusCard.title, onClose: closeFocus, large: true, closeLabel: t('canvas.close'),
+          // The dialog body must be a flex column, otherwise the focus body's
+          // flex:1 has no definite height and ECharts collapses to 60px.
+          bodyStyle: { display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+        },
+          h('div', { style: { ...S.row, flex: '0 0 auto', marginBottom: '8px' } },
+            h('button', { type: 'button', style: S.btn, 'data-xc-focus-prev': true, disabled: canvas.cards.indexOf(focusCard) === 0, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) - 1].id) }, t('canvas.previous')),
             h('span', { style: S.mutedSmall }, `${canvas.cards.indexOf(focusCard) + 1} / ${canvas.cards.length}`),
-            h('button', { type: 'button', style: S.btn, disabled: canvas.cards.indexOf(focusCard) === canvas.cards.length - 1, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) + 1].id) }, t('canvas.next'))),
-          h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }, 'data-xc-focus-body': focusCard.id }, h(CardBody, { card: focusCard, t, theme: themeObj }))) : null,
+            h('button', { type: 'button', style: S.btn, 'data-xc-focus-next': true, disabled: canvas.cards.indexOf(focusCard) === canvas.cards.length - 1, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) + 1].id) }, t('canvas.next'))),
+          h('div', {
+            style: {
+              ...S.cardBody, flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column',
+              overflow: focusCard.type === 'chart' ? 'hidden' : 'auto',
+            },
+            'data-xc-focus-body': focusCard.id,
+          }, h(CardBody, { card: focusCard, t, theme: themeObj }))) : null,
         searchOpen ? h(Dialog, { title: t('canvas.search'), onClose: closeSearch, closeLabel: t('canvas.close') },
           h('input', { type: 'search', value: searchQuery, placeholder: t('canvas.searchHint'), 'aria-label': t('canvas.search'), 'data-xc-search-input': true,
             style: { width: '100%', padding: '8px', boxSizing: 'border-box', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))', borderRadius: RADIUS.sm },
@@ -6096,7 +6183,7 @@ window.__ModuleLoader__.load({
       const lastVisible = visible[visible.length - 1]?.i
       const widthOf = i => fullscreen && i === lastVisible ? undefined : colWidth(i)
       const headers = visible.map(({ column, i }) => h('th', {
-        key: i, title: columnName(i),
+        key: i, title: `${columnName(i)} · 点击排序当前页`,
         onClick: () => cycleSort(i), 'data-xc-sort-col': i,
         style: {
           width: widthOf(i), cursor: 'pointer', userSelect: 'none', textAlign: column.type === 'number' ? 'right' : 'left', padding: '6px 10px', paddingRight: '14px',
@@ -6146,10 +6233,15 @@ window.__ModuleLoader__.load({
             : null,
           h('span', { style: { flex: '1 1 auto' } }),
           copiedTip ? h('span', { style: { ...S.mutedSmall, whiteSpace: 'nowrap' } }, copiedTip) : null,
-          h(IconButton, { title: fullscreen ? '退出全屏' : '全屏', onClick: () => setFullscreen(value => !value), buttonProps: { 'data-xc-table-fullscreen': tableKey, 'aria-pressed': fullscreen ? 'true' : 'false' } }, h(ToolIcon, { name: fullscreen ? 'collapse' : 'expand' })),
+          fullscreen
+            ? h(ToolbarButton, {
+              icon: 'collapse', label: '退出全屏', title: '退出全屏 (Esc)',
+              onClick: () => setFullscreen(false), buttonProps: { 'data-xc-table-fullscreen-exit': tableKey },
+            })
+            : h(IconButton, { title: '全屏查看表格', onClick: () => setFullscreen(value => !value), buttonProps: { 'data-xc-table-fullscreen': tableKey } }, h(ToolIcon, { name: 'expand' })),
           h(IconButton, { title: '表内搜索', onClick: () => setSearchOpen(open => !open), buttonProps: { 'data-xc-table-search': tableKey, 'aria-expanded': searchOpen ? 'true' : 'false' } }, h(ToolIcon, { name: 'search' })),
-          fullscreen ? null : h(IconButton, { title: '显示列 / 冻结首列', onClick: () => { setColsOpen(open => !open); setProfileOpen(false) }, buttonProps: { 'data-xc-table-columns': tableKey } }, h(ToolIcon, { name: 'panel' })),
-          fullscreen ? null : h(IconButton, { title: '字段画像（当前页）', onClick: () => { setProfileOpen(open => !open); setColsOpen(false) }, buttonProps: { 'data-xc-table-profile': tableKey } }, h(ToolIcon, { name: 'compass' })),
+          fullscreen ? null : h(IconButton, { title: '显示列 / 冻结首列', onClick: () => { setColsOpen(open => !open); setProfileOpen(false) }, buttonProps: { 'data-xc-table-columns': tableKey } }, h(ToolIcon, { name: 'columns' })),
+          fullscreen ? null : h(IconButton, { title: '字段画像（当前页）', onClick: () => { setProfileOpen(open => !open); setColsOpen(false) }, buttonProps: { 'data-xc-table-profile': tableKey } }, h(ToolIcon, { name: 'profile' })),
           h(IconButton, { title: '复制全部结果', onClick: () => { copyAll() }, buttonProps: { 'data-xc-table-copy': tableKey } }, h(ToolIcon, { name: 'copy' })),
           h(IconButton, { title: '导出全部结果 CSV', onClick: () => { exportAll() }, buttonProps: { 'data-xc-table-export': tableKey } }, h(ToolIcon, { name: 'download' })),
           fullscreen ? null : h(IconButton, { title: '刷新当前页', onClick: () => onPage?.(page), buttonProps: { 'data-xc-table-refresh': tableKey, disabled: busy } }, h(ToolIcon, { name: 'refresh' }))),
@@ -6230,7 +6322,9 @@ window.__ModuleLoader__.load({
 
       const overlay = fullscreen ? h('div', {
         'data-xc-table-fullscreen-overlay': tableKey,
-        style: { position: 'fixed', inset: 0, zIndex: 1300, background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit', display: 'flex', flexDirection: 'column', padding: '8px' },
+        // Below dialogs/popovers (1000+) so cell details can still open above
+        // fullscreen, while still covering the page chrome and side list.
+        style: { position: 'fixed', inset: 0, zIndex: 900, background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit', display: 'flex', flexDirection: 'column', padding: '8px' },
       },
       h('div', { style: { flex: '1 1 0%', minHeight: 0, display: 'flex', minWidth: 0 } }, pane)) : null
 
@@ -6325,6 +6419,8 @@ window.__ModuleLoader__.load({
       // 浮动消息：错误与提示不再占用布局高度，可关闭；错误常驻到手动关闭。
       const { pushToast, renderToasts } = useToastStack()
       const [queryRun, setQueryRun] = useState(null)
+      const [connectionCheck, setConnectionCheck] = useState(null)
+      const [schemaRefreshing, setSchemaRefreshing] = useState(false)
       const [renamingId, setRenamingId] = useState('')
       const [renameDraft, setRenameDraft] = useState('')
       const [notice, setNotice] = useState('')
@@ -6354,6 +6450,8 @@ window.__ModuleLoader__.load({
       const [usage, setUsage] = useState(null)
       const [sourceDialog, setSourceDialog] = useState(false)
       const [usageOpen, setUsageOpen] = useState(null)
+      const selectedRef = useRef(null)
+      selectedRef.current = selected
       // Preselect the canvas chosen last (or the first one on a fresh install).
       // The dialog still shows this choice, so a wrong target is visible before
       // confirming; repeated adds no longer require the same two clicks.
@@ -6445,7 +6543,7 @@ window.__ModuleLoader__.load({
       const choose = async (id, sourceHash = null) => {
         const ticket = ++sourceReadSeq.current
         setActiveSourceHash(sourceHash)
-        setSelected(id); setDetail(null); setResult(null); setQueryRun(null); setError(''); setNotice(''); setLastAddedCanvas(null); setPreviewPage(1); setBusy(true)
+        setSelected(id); setDetail(null); setResult(null); setQueryRun(null); setConnectionCheck(null); setSchemaRefreshing(false); setError(''); setNotice(''); setLastAddedCanvas(null); setPreviewPage(1); setBusy(true)
         try {
           const source = (await sourcePage(id, 0, PAGE_SIZE, sourceHash)).datasource
           if (ticket !== sourceReadSeq.current) return
@@ -6567,11 +6665,33 @@ window.__ModuleLoader__.load({
       }
       const runConnectionTest = async () => {
         if (!selected) return
-        setBusy(true); setError(''); setNotice('')
+        const id = selected
+        setBusy(true); setError(''); setNotice(''); setConnectionCheck({ status: 'checking' })
         try {
-          const info = await testSavedConnection(selected)
+          const info = await testSavedConnection(id)
+          if (selectedRef.current === id) setConnectionCheck({ status: 'ok', at: Date.now(), ...info })
           setNotice(`连接成功 · ${info.server_version || ''} · ${info.latency_ms} 毫秒`)
-        } catch (connectError) { setError('连接失败：' + connectError.message) } finally { setBusy(false) }
+        } catch (connectError) {
+          if (selectedRef.current === id) setConnectionCheck({ status: 'failed', at: Date.now(), message: connectError.message })
+          setError('连接失败：' + connectError.message)
+        } finally { setBusy(false) }
+      }
+      const refreshSchema = async () => {
+        if (!selected || !detail || detail.kind !== 'database' || detail.needs_secret || detail.read_only || detail.deleted || busy) return
+        const id = selected
+        setBusy(true); setSchemaRefreshing(true); setError(''); setNotice('')
+        try {
+          const fresh = (await getDatabaseSchema(id, true)).datasource
+          const tableCount = fresh.catalog?.table_count ?? fresh.catalog?.tables?.length ?? 0
+          setDetail(current => current?.id === id ? {
+            ...current, catalog: fresh.catalog, catalog_cached_at: fresh.catalog_cached_at,
+            schema_hash: fresh.schema_hash, server_version: fresh.server_version,
+          } : current)
+          setItems(current => current.map(item => item.id === id ? { ...item, table_count: tableCount } : item))
+          if (selectedRef.current === id) setNotice(`表结构已刷新 · ${tableCount} 张表`)
+        } catch (schemaError) {
+          setError('刷新表结构失败：' + schemaError.message)
+        } finally { setSchemaRefreshing(false); setBusy(false) }
       }
       const runQueryRef = useRef(null)
       const runQuery = async () => {
@@ -6696,12 +6816,16 @@ window.__ModuleLoader__.load({
       // canvas page's `canvas · N 张卡片 · 版本 R` — and, since the content pane
       // no longer repeats it, the single place this identity is stated.
       const chosen = detail && detail.id === selected ? detail : null
+      const chosenFormat = chosen?.kind === 'database'
+        ? ({ mysql: 'MySQL', postgres: 'PostgreSQL' }[chosen.format] || String(chosen.format || '').toUpperCase())
+        : String(chosen?.format || chosen?.filename?.split('.').pop() || '').toUpperCase()
+      const chosenTableCount = chosen?.catalog?.table_count ?? chosen?.catalog?.tables?.length ?? chosen?.table_count ?? 0
       const headerMeta = chosen
         ? [
           chosen.deleted ? `${chosen.name}（已删除）` : chosen.read_only ? `${chosen.name}（计算时版本）` : chosen.name,
-          String(chosen.format || chosen.filename?.split('.').pop() || '').toUpperCase(),
-          `${(chosen.row_count ?? 0).toLocaleString()} 行`,
-          `${chosen.columns?.length || 0} 列`,
+          chosenFormat,
+          chosen.kind === 'database' ? `${chosenTableCount} 张表` : `${(chosen.row_count ?? 0).toLocaleString()} 行`,
+          chosen.kind === 'database' ? null : `${chosen.columns?.length || 0} 列`,
           chosen.note ? `${chosen.note}` : null,
         ].filter(Boolean).join(' · ')
         : `${items.length} 个数据源`
@@ -6859,61 +6983,69 @@ window.__ModuleLoader__.load({
             title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
           }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null)
         : queryLog
+      const databaseResults = database
+        ? h(Fragment, null,
+          resultBar,
+          !result ? h('div', { 'data-xc-db-empty': true, style: { ...S.mutedSmall, padding: '10px 4px' } }, '执行 SQL 后，结果会显示在这里。') : null,
+          result ? h(DataTablePane, {
+            data: result,
+            tableKey: 'result',
+            page: resultPage,
+            totalRows: result.materialized_rows ?? result.total_rows,
+            onPage: loadResultPage,
+            busy,
+            title: '查询结果',
+            storageKey: detail.id + ':result',
+            fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
+          }) : null)
+        : null
       const detailView = detail ? h('div', { style: { display: 'flex', minWidth: 0, minHeight: 0, flex: 1, position: 'relative' } },
         h('div', { 'data-xc-data-main': true, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' } },
-          database ? h(DatabasePane, { t, detail, busy, hasResult: Boolean(result), onRun: runSql, onCancel: () => sqlAbortRef.current?.abort?.(), onTest: runConnectionTest, onSecretSaved: () => choose(detail.id) }) : null,
-          resultBar,
-          database && !result
-            ? h('div', { 'data-xc-db-empty': true, style: { ...S.mutedSmall, padding: '10px 4px' } }, '执行 SQL 后，结果会显示在这里；也可以用右上角的全屏图标查看完整表格。')
-            : null,
-          database ? null : dataToolbar,
           database
-            ? (result ? h(DataTablePane, {
-          data: result,
-          tableKey: 'result',
-          page: resultPage,
-          totalRows: result.materialized_rows ?? result.total_rows,
-          onPage: loadResultPage,
-          busy,
-          title: '查询结果',
-          storageKey: detail.id + ':result',
-          fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
-        }) : null)
-            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, flex: '1 1 auto' } },
-              resultNote,
-              dataView === 'result' && result
-                ? h(DataTablePane, {
-          data: result,
-          tableKey: 'result',
-          page: resultPage,
-          totalRows: result.materialized_rows ?? result.total_rows,
-          onPage: loadResultPage,
-          busy,
-          title: '查询结果',
-          storageKey: detail.id + ':result',
-          fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
-          onFilterValue: (column, value) => {
-            setQueryConfig(current => ({ ...current, filters: [...(current.filters || []), { column, op: 'eq', value }] }))
-            setQueryPaneOpen(true)
-            setNotice('已添加筛选：' + column + ' = ' + String(value ?? ''))
-          },
-          onNotify: pushToast,
-          onResetFilters: () => {
-            setQueryConfig(current => ({ ...current, filters: [], groups: [], metrics: [] }))
-            setQueryPaneOpen(true)
-          },
-        })
-                : h(DataTablePane, {
-          data: detail,
-          tableKey: 'preview',
-          page: previewPage,
-          totalRows: detail.row_count,
-          onPage: loadPreviewPage,
-          busy,
-          title: '数据预览',
-          storageKey: detail.id + ':preview',
-          fetchRows: async (offset, limit) => (await getDatasource(selected, offset, limit))?.datasource?.rows || [],
-        }))),
+            ? h(DatabasePane, {
+              t, detail, busy, hasResult: Boolean(result),
+              onRun: runSql, onCancel: () => sqlAbortRef.current?.abort?.(),
+              onTest: runConnectionTest, onRefreshSchema: refreshSchema,
+              onSecretSaved: () => choose(detail.id), connectionCheck, schemaRefreshing,
+            }, databaseResults)
+            : h(Fragment, null,
+              resultBar,
+              dataToolbar,
+              h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, flex: '1 1 auto' } },
+                resultNote,
+                dataView === 'result' && result
+                  ? h(DataTablePane, {
+                    data: result,
+                    tableKey: 'result',
+                    page: resultPage,
+                    totalRows: result.materialized_rows ?? result.total_rows,
+                    onPage: loadResultPage,
+                    busy,
+                    title: '查询结果',
+                    storageKey: detail.id + ':result',
+                    fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
+                    onFilterValue: (column, value) => {
+                      setQueryConfig(current => ({ ...current, filters: [...(current.filters || []), { column, op: 'eq', value }] }))
+                      setQueryPaneOpen(true)
+                      setNotice('已添加筛选：' + column + ' = ' + String(value ?? ''))
+                    },
+                    onNotify: pushToast,
+                    onResetFilters: () => {
+                      setQueryConfig(current => ({ ...current, filters: [], groups: [], metrics: [] }))
+                      setQueryPaneOpen(true)
+                    },
+                  })
+                  : h(DataTablePane, {
+                    data: detail,
+                    tableKey: 'preview',
+                    page: previewPage,
+                    totalRows: detail.row_count,
+                    onPage: loadPreviewPage,
+                    busy,
+                    title: '数据预览',
+                    storageKey: detail.id + ':preview',
+                    fetchRows: async (offset, limit) => (await getDatasource(selected, offset, limit))?.datasource?.rows || [],
+                  })))),
         !database && queryPaneOpen ? h('div', {
           role: 'separator', tabIndex: 0, 'aria-orientation': 'vertical', 'aria-label': '调整查询栏宽度',
           'aria-valuenow': paneWidth, 'aria-valuemin': PANE_MIN, 'aria-valuemax': PANE_MAX,
@@ -7039,10 +7171,8 @@ window.__ModuleLoader__.load({
                 title: '在对话中使用',
                 onClick: () => { referenceSource() },
                 buttonProps: { 'data-xc-reference-source': detail.id, disabled: busy },
-              }, h(ToolIcon, { name: 'open' }))
+              }, h(ToolIcon, { name: 'chat' }))
               : null,
-            detail ? h('span', { 'data-xc-toolbar-sep': 'query', style: S.toolbarSep }) : null,
-            h(IconButton, { title: '刷新', onClick: refresh, buttonProps: { 'data-xc-refresh-datasources': 'true', disabled: busy } }, h(ToolIcon, { name: 'refresh' })),
           ],
         }),
         detail?.read_only ? h(StatusLine, { 'data-xc-source-version': true }, '计算时版本 · 只读') : null,
@@ -7360,12 +7490,56 @@ window.__ModuleLoader__.load({
       'ds.dbType': '类型', 'ds.dbName': '名称', 'ds.dbHost': '主机', 'ds.dbPort': '端口', 'ds.dbDatabase': '数据库', 'ds.dbUser': '用户',
       'ds.dbPassword': '密码', 'ds.dbSsl': '使用 SSL', 'ds.dbTest': '测试连接', 'ds.dbTesting': '连接中…', 'ds.dbConnected': '连接成功',
       'ds.dbSave': '保存连接', 'ds.dbNote': '密码只保存在本机加密凭据里：不会出现在界面、备份、导出文件、日志或 AI 上下文中。', 'ds.dbNeedsSecret': '这份连接来自备份，需要重新填写密码。',
-      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · 最多 5,000 行 · 15 秒超时 · 按 Ctrl+Enter 执行',
+      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · ≤5,000 行 · 15s · Ctrl+Enter 执行',
+      'ds.dbConfigured': '已配置', 'ds.dbUntested': '未测试', 'ds.dbConnectionOk': '连接正常', 'ds.dbConnectionFailed': '连接失败', 'ds.dbTestingConnection': '测试中…',
+      'ds.dbRefreshSchema': '刷新表结构', 'ds.dbRefreshingSchema': '刷新中…',
+      'ds.cancel': '取消', 'ds.dbUrl': '连接串', 'ds.dbUrlPlaceholder': '粘贴 mysql://… 或 postgres://…（可选）', 'ds.dbUrlApply': '填入信息',
     }
     const dsT = key => DS_TEXT[key] || key
 
+    /**
+     * Turn a pasted database URL into the same fields the dialog already uses.
+     * Keep the password in memory only until the form is saved; never log it.
+     */
+    function parseDatabaseUrl (raw) {
+      const text = String(raw ?? '').trim()
+      if (!text) throw new Error('请粘贴连接串，例如 mysql://user:password@127.0.0.1:3306/database')
+      const schemeMatch = text.match(/^([a-z][a-z0-9+.-]*):\/\//i)
+      const scheme = schemeMatch?.[1]?.toLowerCase() || ''
+      const format = ['mysql', 'mysql2'].includes(scheme) ? 'mysql' : ['postgres', 'postgresql'].includes(scheme) ? 'postgres' : ''
+      if (!format) throw new Error('连接串只支持 mysql:// 或 postgres:// 开头')
+      let parsed
+      try {
+        // WHATWG URL only parses authority for special schemes. HTTP is used
+        // solely as a parser for the host/user/password part; the original
+        // scheme was already validated above and is never treated as a URL to open.
+        parsed = new URL('http://' + text.slice(schemeMatch[0].length))
+      } catch { throw new Error('连接串格式不正确；示例：mysql://user:password@127.0.0.1:3306/database') }
+      let host = parsed.hostname
+      if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1)
+      if (!host) throw new Error('连接串里缺少主机名')
+      let decoded
+      try {
+        decoded = {
+          user: decodeURIComponent(parsed.username),
+          password: decodeURIComponent(parsed.password),
+          database: decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, '')),
+        }
+      } catch { throw new Error('连接串中的用户名、密码或数据库名包含无效的百分号编码') }
+      if (!decoded.user) throw new Error('连接串里缺少用户名')
+      if (!decoded.database || decoded.database.includes('/')) {
+        throw new Error('连接串里缺少数据库名；示例：mysql://user:password@127.0.0.1:3306/database')
+      }
+      const defaultPort = format === 'mysql' ? 3306 : 5432
+      const port = parsed.port ? Number(parsed.port) : defaultPort
+      if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('连接串端口应为 1～65535')
+      const sslText = (parsed.searchParams.get('ssl') || parsed.searchParams.get('sslmode') || parsed.searchParams.get('ssl-mode') || parsed.searchParams.get('tls') || '').toLowerCase()
+      return { format, host, port, database: decoded.database, user: decoded.user, password: decoded.password, ssl: ['1', 'true', 'yes', 'require', 'required'].includes(sslText) }
+    }
+
     // 两个页签的内容区同高，切换时不跳动；输入框必须可见（有底色与边框）。
     const SOURCE_PANEL_HEIGHT = '248px'
+    const DATABASE_SCHEMA_WIDTH = 220
     const DB_INPUT = {
       width: '100%', boxSizing: 'border-box', height: '30px', padding: '0 8px',
       background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit',
@@ -7475,11 +7649,19 @@ window.__ModuleLoader__.load({
 
     function DatabaseForm ({ t, onSaved, onCancel }) {
       const [form, setForm] = useState({ format: 'mysql', host: '127.0.0.1', port: 3306, database: '', user: '', password: '', ssl: false, name: '' })
+      const [urlText, setUrlText] = useState('')
       const [checking, setChecking] = useState(false)
       const [checked, setChecked] = useState(null)
       const [error, setError] = useState('')
       const patch = (key, value) => setForm(current => ({ ...current, [key]: value, ...(key === 'format' ? { port: value === 'postgres' ? 5432 : 3306 } : {}) }))
       const payload = () => ({ ...form, name: form.name.trim() || `${form.database || 'database'}@${form.host}` })
+      const fillFromUrl = () => {
+        try {
+          const next = parseDatabaseUrl(urlText)
+          setForm(current => ({ ...current, ...next, name: current.name.trim() || `${next.database}@${next.host}` }))
+          setUrlText(''); setError(''); setChecked(null)
+        } catch (urlError) { setError(urlError.message); setChecked(null) }
+      }
       const test = async () => {
         setChecking(true); setError(''); setChecked(null)
         try { setChecked(await testDatabaseConnection(payload())) } catch (checkError) { setError(checkError.message) } finally { setChecking(false) }
@@ -7498,12 +7680,25 @@ window.__ModuleLoader__.load({
           style: DB_INPUT, onChange: event => patch(key, event.target.value), ...props,
         }))
       const engineOptions = [{ value: 'mysql', label: 'MySQL' }, { value: 'postgres', label: 'PostgreSQL' }]
-      return h('div', { 'data-xc-db-form': true, style: { display: 'flex', flexDirection: 'column', gap: '10px', height: SOURCE_PANEL_HEIGHT, boxSizing: 'border-box' } },
+      return h('div', { 'data-xc-db-form': true, style: { display: 'flex', flexDirection: 'column', gap: '10px', minHeight: SOURCE_PANEL_HEIGHT, boxSizing: 'border-box' } },
         h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 12px', alignContent: 'start' } },
           h('label', { style: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', minWidth: 0 } },
             h('span', { style: S.mutedSmall }, t('ds.dbType')),
             h(Select, { value: form.format, options: engineOptions, ariaLabel: t('ds.dbType'), dataAttrs: { 'data-xc-db-field': 'format' }, onChange: value => patch('format', value) })),
           field(t('ds.dbName'), 'name', { placeholder: '展示名称（可空）' }),
+          h('div', { 'data-xc-db-url-row': true, style: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } },
+            h('span', { style: { ...S.mutedSmall, whiteSpace: 'nowrap' } }, t('ds.dbUrl')),
+            h('input', {
+              type: 'text', value: urlText, placeholder: t('ds.dbUrlPlaceholder'), 'aria-label': t('ds.dbUrlPlaceholder'),
+              'data-xc-db-url': true, autoComplete: 'off', spellCheck: false,
+              style: { ...DB_INPUT, flex: '1 1 auto', minWidth: 0 }, disabled: checking,
+              onChange: event => setUrlText(event.target.value),
+              onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); fillFromUrl() } },
+            }),
+            h('button', {
+              type: 'button', style: S.btn, 'data-xc-db-url-apply': true, disabled: checking || !urlText.trim(),
+              onClick: fillFromUrl,
+            }, t('ds.dbUrlApply'))),
           field(t('ds.dbHost'), 'host'),
           field(t('ds.dbPort'), 'port', { type: 'number', min: 1, max: 65535 }),
           field(t('ds.dbDatabase'), 'database'),
@@ -7515,7 +7710,7 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', style: S.btn, 'data-xc-db-test': true, disabled: checking, onClick: () => { test() } }, checking ? t('ds.dbTesting') : t('ds.dbTest')),
           checked ? h('span', { 'data-xc-db-test-result': 'ok', style: S.mutedSmall }, `${t('ds.dbConnected')} · ${checked.server_version || ''} · ${checked.latency_ms} 毫秒`) : null,
           h('span', { style: { flex: '1 1 auto' } }),
-          h('button', { type: 'button', style: S.btn, disabled: checking, onClick: onCancel }, t('settings.cancel')),
+          h('button', { type: 'button', style: S.btn, 'data-xc-db-cancel': true, disabled: checking, onClick: onCancel }, t('ds.cancel')),
           h('button', { type: 'button', style: S.btnPrimary, 'data-xc-db-save': true, disabled: checking, onClick: () => { save() } }, t('ds.dbSave'))),
         h('div', { style: { ...S.mutedSmall, lineHeight: 1.5 } }, t('ds.dbNote')),
         error ? h(StatusLine, { tone: 'alert' }, error) : null)
@@ -7550,7 +7745,7 @@ window.__ModuleLoader__.load({
     }
 
     /** Detail pane of a database source: connection badge, schema rail, SQL, saved SQL. */
-    function DatabasePane ({ t, detail, busy, hasResult = false, onRun, onCancel, onTest, onSecretSaved }) {
+    function DatabasePane ({ t, detail, busy, hasResult = false, onRun, onCancel, onTest, onSecretSaved, onRefreshSchema, connectionCheck, schemaRefreshing = false, children }) {
       const [sql, setSql] = useState('')
       const [schemaOpen, setSchemaOpen] = useState(true)
       const [schemaQuery, setSchemaQuery] = useState('')
@@ -7676,21 +7871,52 @@ window.__ModuleLoader__.load({
         try { await updateDatabaseSecret(detail.id, password); setPassword(''); onSecretSaved?.() } catch (saveError) { setError(saveError.message) } finally { setSaving(false) }
       }
       const runButton = h('button', { type: 'button', style: S.btnPrimary, 'data-xc-db-run': true, disabled: busy || !sql.trim(), onClick: () => run() }, busy ? t('ds.dbRunning') : t('ds.dbRun'))
-      return h('div', { 'data-xc-db-pane': detail.id, style: { flex: hasResult ? '0 0 auto' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 } },
+      const checkingConnection = connectionCheck?.status === 'checking'
+      const connectionStatus = detail.needs_secret ? 'needs_secret' : checkingConnection ? 'checking' : connectionCheck?.status === 'ok' ? 'ok' : connectionCheck?.status === 'failed' ? 'failed' : 'configured'
+      const timeLabel = value => {
+        try {
+          const date = new Date(value)
+          return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+        } catch { return '' }
+      }
+      const statusText = detail.needs_secret ? '需要填写密码'
+        : checkingConnection ? t('ds.dbTestingConnection')
+          : connectionCheck?.status === 'ok' ? `${t('ds.dbConnectionOk')}${connectionCheck.at ? ' · ' + timeLabel(connectionCheck.at) : ''}`
+            : connectionCheck?.status === 'failed' ? `${t('ds.dbConnectionFailed')}${connectionCheck.at ? ' · ' + timeLabel(connectionCheck.at) : ''}`
+              : `${t('ds.dbConfigured')} · ${t('ds.dbUntested')}`
+      const statusTitle = connectionCheck?.status === 'ok'
+        ? [connectionCheck.server_version, connectionCheck.latency_ms != null ? `${connectionCheck.latency_ms} ms` : ''].filter(Boolean).join(' · ')
+        : connectionCheck?.status === 'failed' ? connectionCheck.message || '' : statusText
+      const statusColor = connectionStatus === 'ok' ? 'var(--dsw-alias-state-success-primary, #2f9e6e)'
+        : connectionStatus === 'failed' ? 'var(--dsw-alias-state-error-primary, #dc2626)'
+          : connectionStatus === 'needs_secret' ? 'var(--dsw-alias-state-warn-primary, #e8a33d)'
+            : 'var(--dsw-alias-label-tertiary, inherit)'
+      const badgeTitle = [connectionLine, statusText, connectionCheck?.status === 'ok' ? statusTitle : null].filter(Boolean).join(' · ')
+      return h('div', { 'data-xc-db-pane': detail.id, style: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
+        h('div', { 'data-xc-db-toolbar': true, style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 } },
           h('span', {
-            'data-xc-db-badge': detail.needs_secret ? 'needs_secret' : 'ready',
+            'data-xc-db-badge': connectionStatus,
+            'data-xc-db-connection-status': connectionStatus,
+            title: badgeTitle,
             style: {
               display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '2px 8px', borderRadius: '999px',
               background: 'color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent)', ...S.mutedSmall, minWidth: 0,
             },
           },
-          h('span', { 'aria-hidden': true, style: { width: '6px', height: '6px', borderRadius: '50%', flex: '0 0 auto', background: detail.needs_secret ? 'var(--dsw-alias-state-warn-primary, #e8a33d)' : 'var(--dsw-alias-state-success-primary, #2f9e6e)' } }),
+          h('span', { 'aria-hidden': true, style: { width: '6px', height: '6px', borderRadius: '50%', flex: '0 0 auto', background: statusColor } }),
           h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, connectionLine)),
-          h('span', { style: S.mutedSmall }, `${tables.length} ${t('ds.tables')}`),
           h('span', { style: { flex: '1 1 auto' } }),
           typeof onTest === 'function'
-            ? h(IconButton, { title: '测试连接', onClick: () => onTest(), buttonProps: { 'data-xc-db-test-saved': true, disabled: busy } }, h(ToolIcon, { name: 'refresh' }))
+            ? h('button', {
+              type: 'button', style: S.btn, title: '测试已保存的连接',
+              'data-xc-db-test-saved': true, disabled: busy || checkingConnection, onClick: () => onTest(),
+            }, checkingConnection ? t('ds.dbTestingConnection') : t('ds.dbTest'))
+            : null,
+          typeof onRefreshSchema === 'function' && !detail.needs_secret
+            ? h('button', {
+              type: 'button', style: S.btn, title: '重新读取数据库表结构',
+              'data-xc-db-schema-refresh': true, disabled: busy || schemaRefreshing, onClick: () => onRefreshSchema(),
+            }, schemaRefreshing ? t('ds.dbRefreshingSchema') : t('ds.dbRefreshSchema'))
             : null,
           h(IconButton, { title: schemaOpen ? '收起表结构' : '展开表结构', onClick: () => setSchemaOpen(open => !open), buttonProps: { 'data-xc-db-schema-toggle': true, 'aria-expanded': schemaOpen ? 'true' : 'false' } }, h(ToolIcon, { name: 'panel' }))),
         detail.needs_secret
@@ -7700,9 +7926,9 @@ window.__ModuleLoader__.load({
               h('input', { type: 'password', autoComplete: 'new-password', 'aria-label': t('ds.dbPassword'), 'data-xc-db-secret-input': true, value: password, style: DB_INPUT, onChange: event => setPassword(event.target.value) }),
               h('button', { type: 'button', style: S.btnPrimary, 'data-xc-db-secret-save': true, disabled: saving, onClick: () => { saveSecret() } }, t('ds.dbSecretSave'))),
             error ? h(StatusLine, { tone: 'alert' }, error) : null)
-          : h('div', { style: { display: 'flex', gap: '8px', flex: '1 1 auto', minHeight: 0 } },
+          : h('div', { style: { display: 'flex', gap: '8px', flex: '1 1 auto', minHeight: 0, minWidth: 0 } },
             schemaOpen && tables.length
-              ? h('div', { 'data-xc-db-schema': true, style: { flex: '0 0 200px', minWidth: 0, height: '240px', display: 'flex', flexDirection: 'column', gap: '4px', border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))', borderRadius: RADIUS.sm, padding: '6px' } },
+              ? h('div', { 'data-xc-db-schema': true, style: { flex: `0 0 ${DATABASE_SCHEMA_WIDTH}px`, minWidth: 0, minHeight: 0, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: '4px', border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))', borderRadius: RADIUS.sm, padding: '6px' } },
                 h('input', {
                   type: 'search', placeholder: '搜索表', value: schemaQuery, 'aria-label': '搜索表', 'data-xc-db-schema-search': true,
                   style: { ...DB_INPUT, height: '26px', flex: '0 0 auto' }, onChange: event => setSchemaQuery(event.target.value),
@@ -7729,11 +7955,12 @@ window.__ModuleLoader__.load({
                         ...table.columns.slice(0, 40).map(column => h('span', { key: column.name, style: { ...S.mutedSmall, fontSize: '11px', lineHeight: 1.5 } }, column.name + ' · ' + column.type)))
                       : null))))
               : null,
-            h('div', { style: { flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px' } },
+            h('div', { 'data-xc-db-main-column': true, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '6px' } },
+              h('div', { 'data-xc-db-editor': true, style: { flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: '6px' } },
               h('textarea', {
                 'aria-label': t('ds.dbSql'), 'data-xc-db-sql': true, ref: sqlRef, value: sql, spellCheck: false, disabled: busy,
                 placeholder: 'SELECT * FROM 表名 LIMIT 100',
-                style: { ...DB_INPUT, height: '96px', padding: '8px', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', whiteSpace: 'pre', overflow: 'auto', resize: 'vertical' },
+                style: { ...DB_INPUT, height: hasResult ? '132px' : '172px', minHeight: '110px', padding: '8px', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', whiteSpace: 'pre', overflow: 'auto', resize: 'vertical' },
                 onChange: event => setSql(event.target.value),
                 onKeyDown: event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); run() } },
               }),
@@ -7773,7 +8000,8 @@ window.__ModuleLoader__.load({
                     h('button', {
                       type: 'button', style: { ...S.btn, height: '22px', fontSize: '12px' }, 'data-xc-error-copy': true,
                       onClick: () => { try { navigator.clipboard.writeText(String(error)) } catch { /* ignore */ } },
-                    }, '复制')) : null,
+                    }, '复制')) : null),
+              children ? h('div', { 'data-xc-db-results': true, style: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '6px' } }, children) : null,
               tableMenu ? h(ContextMenu, {
                 x: tableMenu.x, y: tableMenu.y, onClose: () => setTableMenu(null),
                 items: [
@@ -8094,7 +8322,7 @@ window.__ModuleLoader__.load({
     exports.apply = plugin.apply
     // Test surface: the pure helpers behind the card renderers. Exporting them
     // keeps the render stand-in honest (it tests the real code, not a copy).
-    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine }
+    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine, parseDatabaseUrl }
 
 // ── 99-exit.js ─────────────────────────────────────────────────────────
     return module.exports

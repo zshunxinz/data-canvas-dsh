@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "verified": [
+    {
+      "dsh": "0.3.0-rc.4",
+      "plugin": "0.31.0",
+      "date": "2026-12-21",
+      "status": "verified"
+    },
+    {
+      "dsh": "0.3.0-rc.4",
+      "plugin": "0.30.0",
+      "date": "2026-12-21",
+      "status": "verified"
+    }
+  ]
+}

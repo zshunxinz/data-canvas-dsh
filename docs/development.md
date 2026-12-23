@@ -9,10 +9,13 @@
 
 ```bash
 pnpm install          # 安装依赖（含 pg/mysql2/hyparquet）
+pnpm check:drivers    # 验证 mysql2/promise 与 pg 是否真的可加载
 pnpm build:client     # 拼接 client-src → client.js
 pnpm test             # 构建 + 全量测试
 pnpm pack             # 生成 data-canvas-dsh-<version>.tgz
 ```
+
+`.npmrc` 中的 `shamefully-hoist=true` 是 DSH 兼容配置：DSH 链接加载插件时会保留符号链接路径，pnpm 默认隔离布局会让 `mysql2` 看不到虚拟 store 中的 `sql-escaper` 等传递依赖。不要删除这个配置；改动依赖后运行 `pnpm install --frozen-lockfile`，并重启 DSH。`check:drivers` 会额外用 `--preserve-symlinks` 子进程复现 DSH 的解析条件。
 
 单独跑测试：
 

@@ -10,6 +10,32 @@ import { putSecret, readSecret, deleteSecret, maskHost } from '../lib/secrets.js
 import { prepareReadOnlyQuery, assertReadOnlySql } from '../lib/db/guard.js'
 import { exportWorkspace, importWorkspace } from '../lib/workspace-backup.js'
 import { storageUsage } from '../lib/storage-maintenance.js'
+import { driverLoadMessage, connectionErrorMessage } from '../lib/db/adapter.js'
+
+test('declared MySQL and PostgreSQL drivers load from the plugin dependencies', async () => {
+  const mysql = await import('mysql2/promise')
+  const pg = await import('pg')
+  assert.equal(typeof mysql.createConnection, 'function')
+  assert.equal(typeof (pg.default?.Client || pg.Client), 'function')
+})
+
+test('driver failures name the missing dependency and the repair command', () => {
+  const missingDependency = Object.assign(new Error("Cannot find module 'sql-escaper'"), { code: 'MODULE_NOT_FOUND' })
+  const message = driverLoadMessage('mysql', missingDependency)
+  assert.match(message, /MySQL 驱动缺少依赖 sql-escaper/)
+  assert.match(message, /pnpm install --frozen-lockfile/)
+  const missingPackage = Object.assign(new Error("Cannot find package 'mysql2' imported from adapter.js"), { code: 'ERR_MODULE_NOT_FOUND' })
+  assert.match(driverLoadMessage('mysql', missingPackage), /缺少 MySQL 驱动 mysql2/)
+})
+
+test('connection failures get actionable hints without leaking passwords or hosts', () => {
+  const error = Object.assign(new Error('Access denied for user root@10.0.0.12 using password=super-secret'), { code: 'ER_ACCESS_DENIED_ERROR' })
+  const message = connectionErrorMessage(error, 'super-secret', { host: '10.0.0.12' })
+  assert.match(message, /账号或密码错误/)
+  assert.equal(message.includes('super-secret'), false)
+  assert.equal(message.includes('10.0.0.12'), false)
+  assert.match(message, /10\.0\.\*\.\*/)
+})
 
 test('credentials are encrypted at rest and never readable from the source JSON', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'xcsecret-'))

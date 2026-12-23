@@ -92,6 +92,7 @@ function loadClient ({ initialCanvases = [CANVAS], failList = false, failExample
   const sandbox = {
     document: { activeElement: null },
     window: sandboxWindow,
+    URL,
     // Node has neither rAF nor ResizeObserver; the echarts lifecycle needs both
     // (init gates on a non-zero size seen by the observer, resize batches via
     // rAF). The observer stub fires immediately so init proceeds in flush.
@@ -337,7 +338,7 @@ test('template UI saves, previews, clones and deletes layouts through real route
   const store = new CanvasStore(dir)
   store.createExampleCanvas()
   const { render } = await readyWorkspace(hostAdapter(store))
-  await renderedElements.find(e => e.props['data-xc-templates']).props.onClick(); render()
+  await openTemplatesMenu(render)
   await renderedElements.find(e => e.props['data-xc-template-save']).props.onClick(); render()
   // Naming a template goes through the themed prompt, never `window.prompt`.
   await submitPrompt(render, '布局一'); await flushEffects(); render()
@@ -349,7 +350,7 @@ test('template UI saves, previews, clones and deletes layouts through real route
   await renderedElements.find(e => e.props['data-xc-template-clone']).props.onClick(); render()
   await submitPrompt(render, '由模板创建'); await flushEffects(); render()
   assert.equal(store.listCanvases().length, 2)
-  await renderedElements.find(e => e.props['data-xc-templates']).props.onClick(); render()
+  await openTemplatesMenu(render)
   await renderedElements.find(e => e.props['data-xc-template-item'] === id).props.onClick(); render()
   await renderedElements.find(e => e.props['data-xc-template-delete']).props.onClick(); render()
   assert.ok(renderedElements.find(e => e.props['data-xc-confirm-ok']), 'deleting a template asks first')
@@ -376,7 +377,7 @@ test('templates remain usable when no canvases exist and keep hook order on clon
 
 test('an old host is detected before local asset operations attempt unsupported routes', async () => {
   const { render } = await readyWorkspace()
-  await renderedElements.find(e => e.props['data-xc-templates']).props.onClick(); render()
+  await openTemplatesMenu(render)
   assert.match(render(), /重新启动 DSH/)
   assert.ok(!renderedElements.find(e => e.props['data-xc-template-save']).props.disabled)
 })
@@ -421,14 +422,17 @@ test('the header renders as a single non-wrapping line with SVG icon buttons', a
   assert.ok(icons.every(svg => svg.props['aria-hidden'] === 'true'), 'decorative glyphs must be hidden from AT')
 
   // The controls that must survive any width: the list toggle and settings are
-  // structural, and the ⋯ (or the inline actions it stands for) is the escape
-  // hatch that keeps everything else reachable.
-  for (const hook of ['data-xc-toggle-list', 'data-xc-settings']) {
+  // structural. Layout, fit and reload stay directly reachable at a roomy
+  // width; export/backup have moved into settings instead of crowding this row.
+  for (const hook of ['data-xc-toggle-list', 'data-xc-settings', 'data-xc-layout', 'data-xc-fit', 'data-xc-refresh']) {
     assert.ok(renderedElements.find(e => e.props[hook] !== undefined), `header is missing ${hook}`)
   }
-  assert.ok(
-    renderedElements.find(e => e.props['data-xc-export']) || renderedElements.find(e => e.props['data-xc-more']),
-    'export must be reachable inline or through ⋯')
+  for (const hook of ['data-xc-export', 'data-xc-export-html', 'data-xc-export-backup']) {
+    assert.equal(renderedElements.find(e => e.props[hook] !== undefined), undefined,
+      `${hook} belongs in Canvas settings, not the toolbar`)
+  }
+  const labels = renderedElements.filter(e => e.props['data-xc-toolbar-label']).map(e => e.children.join(''))
+  for (const label of ['布局', '适应全部', '设置']) assert.ok(labels.includes(label), `missing visible label: ${label}`)
   // The stand-in's ResizeObserver reports a 400px pane, so the header folds;
   // either state is a single line, which is the invariant that matters.
   assert.ok(['unmeasured', 'full', 'compact'].includes(toolbar.props['data-xc-toolbar']))
@@ -447,9 +451,9 @@ test('a narrow header folds controls into a ⋯ menu that still reaches them', a
 
   const narrow = pure.planToolbar(420)
   assert.ok(narrow.overflow.size > 0, 'a 420px header must fold something away')
-  // Least valuable first: refresh goes before undo or search.
+  // Least valuable first: layout/fit and refresh fold before undo or search.
   assert.ok(narrow.overflow.has('refresh'), 'the least valuable action folds first')
-  assert.ok(narrow.overflow.has('export-png'))
+  assert.ok(narrow.overflow.has('layout'), 'layout folds as a menu of its two actions')
   // Fold priority is explicit, and every foldable name must be a real control.
   // (`.length` rather than deepEqual: values crossing the vm realm carry the
   // sandbox's Array prototype, which strict deepEqual rejects.)
@@ -465,6 +469,20 @@ test('a narrow header folds controls into a ⋯ menu that still reaches them', a
   }
 })
 
+test('Layout groups tidy-up and templates in one labelled menu', async () => {
+  const { render } = await readyWorkspace()
+  const trigger = renderedElements.find(e => e.props['data-xc-layout'])
+  assert.ok(trigger)
+  assert.ok(trigger.children.some(child => child?.props?.['data-xc-toolbar-label'] && child.children.join('') === '布局'))
+  trigger.props.onClick({ currentTarget: { getBoundingClientRect: () => ({ left: 132, bottom: 40 }) } })
+  render()
+  const arrange = renderedElements.find(e => e.props['data-xc-arrange-menu'])
+  const templates = renderedElements.find(e => e.props['data-xc-templates-menu'])
+  assert.ok(arrange && templates, 'the menu contains both previously separate actions')
+  assert.ok(arrange.children.join('').includes('一键整理'))
+  assert.ok(templates.children.join('').includes('布局模板'))
+})
+
 test('every rendered header control has a reachable counterpart when folded', async () => {
   // NOTE: use readyWorkspace's own `pure`. Calling loadClient() again would run
   // resetRenderState() and wipe the elements the assertions below inspect.
@@ -475,7 +493,7 @@ test('every rendered header control has a reachable counterpart when folded', as
   assert.ok(plan.overflow.size > 0, '360px is a folding width')
   render()
   // At the stand-in's roomy width nothing folds, so every action is inline.
-  const inlineHooks = ['data-xc-export', 'data-xc-export-backup', 'data-xc-export-html', 'data-xc-refresh']
+  const inlineHooks = ['data-xc-layout', 'data-xc-fit', 'data-xc-refresh', 'data-xc-settings']
   assert.ok(plan.overflow.size > 0, 'the narrow plan folds some of these')
   for (const hook of inlineHooks) {
     assert.ok(renderedElements.find(e => e.props[hook] !== undefined), `${hook} must be reachable inline at a roomy width`)
@@ -502,11 +520,20 @@ test('wide compass exposes off-screen cards and supports click-to-select navigat
     { id: 'far', type: 'text', title: 'far', layout: { x: 120, y: 0, w: 24, h: 8 } },
   ] }
   const { render } = await readyWorkspace({ initialCanvases: [canvas] })
+  const compass = renderedElements.find(e => e.props['data-xc-compass'])
+  assert.ok(compass, 'the off-screen control is a labelled button')
+  assert.equal(compass.type, 'button')
+  assert.ok(compass.children.some(child => child?.props?.['data-xc-toolbar-label'] && child.children.join('').includes('视口外 1')))
+  compass.props.onClick({ currentTarget: { getBoundingClientRect: () => ({ left: 760, bottom: 40 }) } })
+  render()
+  const menu = renderedElements.find(e => e.props['data-xc-menu'])
+  assert.ok(menu, 'the list opens in a menu outside the clipped header')
+  assert.equal(menu.props.style.position, 'fixed')
   const entries = renderedElements.filter(e => e.props['data-xc-compass-card'])
   assert.equal(entries.length, 1)
   assert.equal(entries[0].props['data-xc-compass-card'], 'far')
   assert.ok(entries[0].children.join('').includes('→'))
-  entries[0].props.onClick(); render()
+  await entries[0].props.onClick(); render()
   assert.ok(renderedElements.find(e => e.props['data-xc-card'] === 'far').props.style.outline)
   renderedElements.find(e => e.props['data-xc-fit']).props.onClick(); render(); await flushEffects(); render()
   assert.ok(!renderedElements.find(e => e.props['data-xc-compass']))
@@ -519,6 +546,18 @@ async function readyWorkspace (options = {}) {
   for (let i = 0; i < 4; i++) { render(); await flushEffects() }
   render()
   return { ...client, render }
+}
+
+/** The toolbar exposes layouts via one labelled menu, not a bare template icon. */
+async function openTemplatesMenu (render) {
+  renderedElements.find(e => e.props['data-xc-layout']).props.onClick({
+    currentTarget: { getBoundingClientRect: () => ({ left: 132, bottom: 40 }) },
+  })
+  render()
+  const entry = renderedElements.find(e => e.props['data-xc-templates-menu'])
+  assert.ok(entry, 'the Layout menu must list Layout templates')
+  await entry.props.onClick()
+  render()
 }
 
 /** Answer the themed confirm dialog that replaced every `window.confirm`. */
@@ -718,7 +757,7 @@ test('the add-source dialog is Chinese, equal-height and its database inputs are
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const store = new CanvasStore(dir)
   const { fetchOverride } = hostAdapter(store)
-  const { plugin } = loadClient({ fetchOverride })
+  const { plugin, pure } = loadClient({ fetchOverride })
   const Page = applyPlugin(plugin).__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
   const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
   render(); await flushEffects(); render(); await flushEffects()
@@ -737,7 +776,10 @@ test('the add-source dialog is Chinese, equal-height and its database inputs are
   await renderedElements.find(e => e.props['data-xc-source-tab'] === 'database').props.onClick(); render(); await flushEffects()
   const form = renderedElements.find(e => e.props['data-xc-db-form'])
   assert.ok(form, 'the database pane renders')
-  assert.equal(form.props.style.height, '248px', 'both panes share one height')
+  assert.equal(form.props.style.minHeight, '248px', 'the database pane keeps the file pane minimum height')
+  assert.ok(renderedElements.find(e => e.props['data-xc-db-url']), 'a connection string can fill the fields')
+  assert.equal(renderedElements.find(e => e.props['data-xc-db-cancel']).children.join(''), '取消', 'no raw settings.cancel key')
+  assert.equal(render().includes('settings.cancel'), false)
   const host = renderedElements.find(e => e.props['data-xc-db-field'] === 'host')
   assert.ok(host, 'the host input exists')
   assert.match(host.props.style.background, /var\(--dsw-alias-bg-base/, 'inputs have a visible background')
@@ -746,6 +788,114 @@ test('the add-source dialog is Chinese, equal-height and its database inputs are
     assert.ok(renderedElements.find(e => e.props['data-xc-db-field'] === key), `字段 ${key} 可见`)
   }
   assert.ok(renderedElements.find(e => e.props['data-xc-db-test']), '测试连接按钮存在')
+
+  const urlInput = renderedElements.find(e => e.props['data-xc-db-url'])
+  urlInput.props.onChange({ target: { value: 'mysql://reader:p%40ss@db.example.com:3307/sales%20db?ssl=true' } }); render()
+  assert.equal(renderedElements.find(e => e.props['data-xc-db-url-apply']).props.disabled, false)
+  renderedElements.find(e => e.props['data-xc-db-url-apply']).props.onClick(); render(); await flushEffects(); render()
+  const fieldValue = key => renderedElements.find(e => e.props['data-xc-db-field'] === key).props.value
+  assert.equal(fieldValue('host'), 'db.example.com')
+  assert.equal(fieldValue('port'), 3307)
+  assert.equal(fieldValue('database'), 'sales db')
+  assert.equal(fieldValue('user'), 'reader')
+  assert.equal(fieldValue('password'), 'p@ss')
+  assert.equal(renderedElements.find(e => e.props['data-xc-db-field'] === 'ssl').props.checked, true)
+  assert.equal(renderedElements.find(e => e.props['data-xc-db-url']).props.value, '', 'the pasted secret is cleared after filling')
+})
+
+test('database connection strings support MySQL and PostgreSQL defaults', () => {
+  const { pure } = loadClient()
+  const mysql = pure.parseDatabaseUrl('mysql://reader:p%40ss@db.example.com/sales?ssl=required')
+  assert.equal(mysql.format, 'mysql'); assert.equal(mysql.host, 'db.example.com'); assert.equal(mysql.port, 3306)
+  assert.equal(mysql.database, 'sales'); assert.equal(mysql.user, 'reader'); assert.equal(mysql.password, 'p@ss'); assert.equal(mysql.ssl, true)
+  const postgres = pure.parseDatabaseUrl('postgresql://analyst:secret@localhost/reporting?sslmode=disable')
+  assert.equal(postgres.format, 'postgres'); assert.equal(postgres.host, 'localhost'); assert.equal(postgres.port, 5432)
+  assert.equal(postgres.database, 'reporting'); assert.equal(postgres.user, 'analyst'); assert.equal(postgres.password, 'secret'); assert.equal(postgres.ssl, false)
+  assert.throws(() => pure.parseDatabaseUrl('not-a-url'), /只支持 mysql/)
+  assert.throws(() => pure.parseDatabaseUrl('http://user:pass@host/db'), /只支持 mysql/)
+  assert.throws(() => pure.parseDatabaseUrl('mysql://user:pass@host:3306/'), /缺少数据库名/)
+})
+
+test('database workspace shows truthful metadata, connection checks and refreshes its schema', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-db-layout-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  const data = new DataStore(dir)
+  const catalog = {
+    engine: 'MySQL', database: 'zsx', table_count: 2,
+    tables: [
+      { schema: 'zsx', name: 'orders', columns: [{ name: 'id', type: 'int' }, { name: 'amount', type: 'decimal' }] },
+      { schema: 'zsx', name: 'customers', columns: [{ name: 'id', type: 'int' }] },
+    ],
+  }
+  const source = data.writeDatabaseSource({
+    name: '本地mysql2',
+    connection: { format: 'mysql', host: '127.0.0.1', port: 3306, database: 'zsx', user: 'reader' },
+    secret: 'test-secret',
+    catalog,
+    server_version: 'MySQL 8.0.36',
+  })
+  const refreshedCatalog = {
+    engine: 'MySQL', database: 'zsx', table_count: 3,
+    tables: [...catalog.tables, { schema: 'zsx', name: 'refunds', columns: [{ name: 'id', type: 'int' }] }],
+  }
+  const host = hostAdapter(store)
+  let testCalls = 0
+  let schemaCalls = 0
+  const fetchOverride = async (url, options = {}) => {
+    const value = String(url)
+    if (value.endsWith(`/datasources/${source.id}/test`)) {
+      testCalls++
+      return { ok: true, status: 200, text: async () => JSON.stringify({ ok: true, engine: 'MySQL', server_version: 'MySQL 8.0.36', latency_ms: 14, host: '127.0.*.*' }) }
+    }
+    if (value.includes(`/datasources/${source.id}/schema?refresh=1`)) {
+      schemaCalls++
+      const current = data.get(source.id)
+      return { ok: true, status: 200, text: async () => JSON.stringify({ datasource: { ...current, catalog: refreshedCatalog } }) }
+    }
+    return host.fetchOverride(url, options)
+  }
+  const { plugin } = loadClient({ fetchOverride })
+  const Page = applyPlugin(plugin).__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
+  const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+  for (let i = 0; i < 6; i++) { render(); await flushEffects() }
+  render()
+
+  const headerText = () => renderedElements.find(el => el.props['data-xc-datasource-header']).children
+    .filter(Boolean).map(child => (child?.children ? child.children.join('') : '')).join(' ')
+  assert.match(headerText(), /本地mysql2 · MySQL · 2 张表/)
+  assert.doesNotMatch(headerText(), /0 行|0 列/, 'database headers describe tables, not a fake result shape')
+  const pane = renderedElements.find(el => el.props['data-xc-db-pane'])
+  assert.ok(pane)
+  const initialBadge = renderedElements.find(el => el.props['data-xc-db-connection-status'])
+  assert.equal(initialBadge.props['data-xc-db-connection-status'], 'configured')
+  assert.match(initialBadge.props.title, /已配置 · 未测试/)
+  assert.doesNotMatch(initialBadge.props.title, /张表/, 'table count is stated once, in the page header')
+  assert.equal(renderedElements.find(el => el.props['data-xc-db-test-saved']).children.join(''), '测试连接')
+  assert.equal(renderedElements.find(el => el.props['data-xc-db-schema-refresh']).children.join(''), '刷新表结构')
+  const schemaRail = renderedElements.find(el => el.props['data-xc-db-schema'])
+  assert.equal(schemaRail.props.style.height, undefined, 'the schema rail is no longer capped by a magic fixed height')
+  assert.equal(schemaRail.props.style.alignSelf, 'stretch')
+  assert.ok(renderedElements.find(el => el.props['data-xc-db-editor']), 'the SQL editor and result area share one right-hand column')
+  assert.ok(renderedElements.find(el => el.props['data-xc-db-results']), 'results are passed into the database workbench')
+  assert.equal(renderedElements.find(el => el.props['data-xc-db-sql']).props.style.height, '172px')
+  const readOnly = renderedElements.find(el => el.type === 'span' && el.children.join('') === '只读')
+  assert.ok(readOnly, 'read-only stays compact; no tutorial sentence is painted')
+  assert.match(readOnly.props.title, /≤5,000 行 · 15s/)
+
+  await renderedElements.find(el => el.props['data-xc-db-test-saved']).props.onClick()
+  await flushEffects(); render(); await flushEffects(); render()
+  assert.equal(testCalls, 1)
+  const okStatus = renderedElements.find(el => el.props['data-xc-db-connection-status'])
+  assert.equal(okStatus.props['data-xc-db-connection-status'], 'ok')
+  assert.match(okStatus.props.title, /连接正常 · \d{2}:\d{2}/)
+  assert.match(okStatus.props.title, /MySQL 8\.0\.36 · 14 ms/)
+
+  await renderedElements.find(el => el.props['data-xc-db-schema-refresh']).props.onClick()
+  await flushEffects(); render(); await flushEffects(); render()
+  assert.equal(schemaCalls, 1)
+  assert.match(headerText(), /本地mysql2 · MySQL · 3 张表/)
+  assert.ok(renderedElements.find(el => el.props['data-xc-db-table'] === 'refunds'))
 })
 test('the datasource page shows import-time parse warnings for the selected source', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'xc-warn-ui-'))
@@ -806,6 +956,8 @@ test('the datasource page mounts, and its query pane appears only when asked for
     const inHeader = pred => header.children.some(child => child && child.props && pred(child))
     assert.ok(inHeader(c => c.props && c.props['data-xc-run-query']), '执行查询 belongs to the page header')
     assert.ok(renderedElements.find(el => el.props && el.props['data-xc-query-pane-toggle']), '配置查询 is an icon in the page header')
+    assert.equal(renderedElements.find(el => el.props['data-xc-refresh-datasources'] !== undefined), undefined,
+      'the page header has no second refresh button; table refresh is contextual')
     assert.equal(renderedElements.find(el => el.props['data-xc-query-summary']), undefined, 'no query summary above the table')
     assert.equal(renderedElements.find(el => el.props['data-xc-data-toolbar']), undefined, 'no tool strip above the table until a result exists')
     assert.ok(renderedElements.find(el => el.props['data-xc-data-table-scroll']), 'and the table is there')
@@ -864,6 +1016,19 @@ test('the datasource page mounts, and its query pane appears only when asked for
     assert.equal(pagerText, '1 条', 'the pager states the row range only; column count lives in the result bar')
     assert.ok(renderedElements.find(el => el.props['data-xc-table-tools'] === 'result'), 'the table toolbar sits in the top-right corner')
     assert.ok(renderedElements.find(el => el.props['data-xc-table-fullscreen'] === 'result'), 'fullscreen is an icon in the toolbar')
+    assert.equal(renderedElements.filter(el => el.props['data-xc-table-refresh'] === 'result').length, 1,
+      'there is exactly one refresh affordance for the result table')
+    const fullscreen = renderedElements.find(el => el.props['data-xc-table-fullscreen'] === 'result')
+    fullscreen.props.onClick(); render()
+    assert.ok(renderedElements.find(el => el.props['data-xc-table-fullscreen-overlay'] === 'result'), 'fullscreen layer opens')
+    const exitFullscreen = renderedElements.find(el => el.props['data-xc-table-fullscreen-exit'] === 'result')
+    assert.ok(exitFullscreen, 'fullscreen has a dedicated, visible exit control')
+    assert.ok(exitFullscreen.children.some(child => child?.props?.['data-xc-toolbar-label'] && child.children.join('').includes('退出全屏')))
+    assert.equal(renderedElements.find(el => el.props['data-xc-table-fullscreen'] === 'result'), undefined,
+      'the ambiguous expand/collapse glyph is not the only exit affordance')
+    exitFullscreen.props.onClick(); render()
+    assert.equal(renderedElements.find(el => el.props['data-xc-table-fullscreen-overlay'] === 'result'), undefined,
+      'the visible exit control really leaves fullscreen')
     // The 口径 line only appears when the stored query is no longer the one on
     // screen; here nothing changed after running, so there is nothing to say.
     assert.equal(renderedElements.find(el => el.props['data-xc-result-note']), undefined, 'no restatement of the config that is already visible')
@@ -1014,7 +1179,7 @@ test('the prompt dialog blocks an empty value, submits on Enter and cancels on E
   store.createExampleCanvas()
   const { render, nativeDialogs } = await readyWorkspace(hostAdapter(store))
   const open = async () => {
-    await renderedElements.find(e => e.props['data-xc-templates']).props.onClick(); render()
+    await openTemplatesMenu(render)
     await renderedElements.find(e => e.props['data-xc-template-save']).props.onClick(); render()
   }
   const type = (value, key) => {
@@ -1249,6 +1414,16 @@ test('settings use the two-pane layout: nav sections, switch rows, storage and a
   // Backup: real export/import rows, with the scope explained in the row itself.
   renderedElements.find(e => e.props['data-xc-settings-nav'] === 'backup').props.onClick(); render(); await flushEffects()
   assert.equal(renderedElements.find(e => e.props['data-xc-settings-content']).props['data-xc-settings-content'], 'backup')
+  assert.deepEqual(renderedElements.filter(e => e.props['data-xc-settings-group']).map(e => e.children.join('')), ['当前画布', '整个工作区'])
+  for (const hook of ['data-xc-settings-export-png', 'data-xc-settings-export-html', 'data-xc-settings-export-backup', 'data-xc-settings-import-backup']) {
+    assert.ok(renderedElements.find(e => e.props[hook] !== undefined), `the backup/export pane is missing ${hook}`)
+  }
+  renderedElements.find(e => e.props['data-xc-settings-export-backup']).props.onClick(); render()
+  const backupOk = renderedElements.find(e => e.props['data-xc-confirm-ok'])
+  assert.ok(backupOk,
+    'the current-canvas backup control opens its confirmation instead of being a dead label')
+  assert.equal(backupOk.children.join(''), '导出备份', 'the backup confirm says what it will do, not Export PNG')
+  renderedElements.find(e => e.props['data-xc-confirm-cancel']).props.onClick(); render()
   assert.ok(renderedElements.find(e => e.props['data-xc-backup-export']), 'the backup pane exports a real file')
   assert.ok(renderedElements.find(e => e.props['data-xc-backup-import']), 'and imports one')
   assert.ok(renderedElements.find(e => e.props['data-xc-backup-input']), 'through a file input, not a text box')
@@ -1263,6 +1438,8 @@ test('settings use the two-pane layout: nav sections, switch rows, storage and a
 
   // About: version plus the bundled changelog in its own dialog.
   renderedElements.find(e => e.props['data-xc-settings-nav'] === 'about').props.onClick(); render(); await flushEffects()
+  assert.equal(renderedElements.find(e => e.props['data-xc-settings-export-png']), undefined,
+    'export controls belong to the backup/export pane, not a dead hint on About')
   assert.ok(renderedElements.find(e => e.props['data-xc-version']), 'the about pane shows the installed version')
   renderedElements.find(e => e.props['data-xc-changelog']).props.onClick(); render(); await flushEffects()
   assert.ok(renderedElements.find(e => e.props['data-xc-changelog-dialog']), 'clicking it opens the changelog dialog')
@@ -1322,6 +1499,37 @@ test('focus uses the original card content and search selects the requested resu
   assert.equal(results[0].props['data-xc-search-result'], 'c6')
   results[0].props.onClick(); render()
   assert.ok(renderedElements.find(e => e.props['data-xc-card'] === 'c6').props.style.outline)
+})
+
+test('chart focus preview fills the dialog and arrow keys move between cards', async () => {
+  const { render, emit } = await readyWorkspace()
+  renderedElements.find(e => e.props['data-xc-focus'] === 'c1').props.onClick({ stopPropagation () {} })
+  render(); await flushEffects(); render()
+  const body = renderedElements.find(e => e.props['data-xc-dialog-body'])
+  assert.equal(body.props.style.display, 'flex', 'dialog body lays out its children as a column')
+  assert.equal(body.props.style.flexDirection, 'column')
+  assert.equal(body.props.style.overflow, 'hidden')
+  const focusBody = renderedElements.find(e => e.props['data-xc-focus-body'] === 'c1')
+  assert.equal(focusBody.props.style.flex, '1 1 auto', 'focus body takes the available dialog height')
+  assert.equal(focusBody.props.style.minHeight, 0)
+  assert.equal(focusBody.props.style.display, 'flex')
+  assert.equal(focusBody.props.style.flexDirection, 'column')
+  assert.equal(focusBody.props.style.overflow, 'hidden', 'charts should fill, not scroll inside a collapsed box')
+  const chart = renderedElements.find(e => e.props['data-xc-echart'] === 'true')
+  assert.ok(chart, 'the focused chart still renders')
+  assert.equal(chart.props.style.height, '100%')
+  const prev = renderedElements.find(e => e.props['data-xc-focus-prev'])
+  assert.equal(prev.props.disabled, true, 'the first card cannot move backward')
+  const before = renderedElements.find(e => e.props['data-xc-focus-body']).props['data-xc-focus-body']
+  emit('keydown', { key: 'ArrowRight', target: { tagName: 'BUTTON' }, preventDefault () {} })
+  render(); await flushEffects(); render()
+  const after = renderedElements.find(e => e.props['data-xc-focus-body']).props['data-xc-focus-body']
+  assert.notEqual(after, before, 'ArrowRight moves to the next card')
+  const editable = renderedElements.find(e => e.props['data-xc-focus-body']).props['data-xc-focus-body']
+  emit('keydown', { key: 'ArrowRight', target: { tagName: 'INPUT' }, preventDefault () {} })
+  render(); await flushEffects(); render()
+  assert.equal(renderedElements.find(e => e.props['data-xc-focus-body']).props['data-xc-focus-body'], editable,
+    'typing in a preview control must not switch cards')
 })
 
 test('four-edge resizing preserves opposite edges and enforces size and wide boundaries', () => {
@@ -1566,6 +1774,7 @@ test('an empty catalog renders the empty state without changing hook count', asy
   const sandboxWindow = { addEventListener: () => {}, removeEventListener: () => {} }
   const sandbox = {
     window: sandboxWindow,
+    URL,
     requestAnimationFrame: cb => { setImmediate(cb); return 0 },
     cancelAnimationFrame: () => {},
     ResizeObserver: class {

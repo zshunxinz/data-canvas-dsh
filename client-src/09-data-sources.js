@@ -64,6 +64,8 @@
       // 浮动消息：错误与提示不再占用布局高度，可关闭；错误常驻到手动关闭。
       const { pushToast, renderToasts } = useToastStack()
       const [queryRun, setQueryRun] = useState(null)
+      const [connectionCheck, setConnectionCheck] = useState(null)
+      const [schemaRefreshing, setSchemaRefreshing] = useState(false)
       const [renamingId, setRenamingId] = useState('')
       const [renameDraft, setRenameDraft] = useState('')
       const [notice, setNotice] = useState('')
@@ -93,6 +95,8 @@
       const [usage, setUsage] = useState(null)
       const [sourceDialog, setSourceDialog] = useState(false)
       const [usageOpen, setUsageOpen] = useState(null)
+      const selectedRef = useRef(null)
+      selectedRef.current = selected
       // Preselect the canvas chosen last (or the first one on a fresh install).
       // The dialog still shows this choice, so a wrong target is visible before
       // confirming; repeated adds no longer require the same two clicks.
@@ -184,7 +188,7 @@
       const choose = async (id, sourceHash = null) => {
         const ticket = ++sourceReadSeq.current
         setActiveSourceHash(sourceHash)
-        setSelected(id); setDetail(null); setResult(null); setQueryRun(null); setError(''); setNotice(''); setLastAddedCanvas(null); setPreviewPage(1); setBusy(true)
+        setSelected(id); setDetail(null); setResult(null); setQueryRun(null); setConnectionCheck(null); setSchemaRefreshing(false); setError(''); setNotice(''); setLastAddedCanvas(null); setPreviewPage(1); setBusy(true)
         try {
           const source = (await sourcePage(id, 0, PAGE_SIZE, sourceHash)).datasource
           if (ticket !== sourceReadSeq.current) return
@@ -306,11 +310,33 @@
       }
       const runConnectionTest = async () => {
         if (!selected) return
-        setBusy(true); setError(''); setNotice('')
+        const id = selected
+        setBusy(true); setError(''); setNotice(''); setConnectionCheck({ status: 'checking' })
         try {
-          const info = await testSavedConnection(selected)
+          const info = await testSavedConnection(id)
+          if (selectedRef.current === id) setConnectionCheck({ status: 'ok', at: Date.now(), ...info })
           setNotice(`连接成功 · ${info.server_version || ''} · ${info.latency_ms} 毫秒`)
-        } catch (connectError) { setError('连接失败：' + connectError.message) } finally { setBusy(false) }
+        } catch (connectError) {
+          if (selectedRef.current === id) setConnectionCheck({ status: 'failed', at: Date.now(), message: connectError.message })
+          setError('连接失败：' + connectError.message)
+        } finally { setBusy(false) }
+      }
+      const refreshSchema = async () => {
+        if (!selected || !detail || detail.kind !== 'database' || detail.needs_secret || detail.read_only || detail.deleted || busy) return
+        const id = selected
+        setBusy(true); setSchemaRefreshing(true); setError(''); setNotice('')
+        try {
+          const fresh = (await getDatabaseSchema(id, true)).datasource
+          const tableCount = fresh.catalog?.table_count ?? fresh.catalog?.tables?.length ?? 0
+          setDetail(current => current?.id === id ? {
+            ...current, catalog: fresh.catalog, catalog_cached_at: fresh.catalog_cached_at,
+            schema_hash: fresh.schema_hash, server_version: fresh.server_version,
+          } : current)
+          setItems(current => current.map(item => item.id === id ? { ...item, table_count: tableCount } : item))
+          if (selectedRef.current === id) setNotice(`表结构已刷新 · ${tableCount} 张表`)
+        } catch (schemaError) {
+          setError('刷新表结构失败：' + schemaError.message)
+        } finally { setSchemaRefreshing(false); setBusy(false) }
       }
       const runQueryRef = useRef(null)
       const runQuery = async () => {
@@ -435,12 +461,16 @@
       // canvas page's `canvas · N 张卡片 · 版本 R` — and, since the content pane
       // no longer repeats it, the single place this identity is stated.
       const chosen = detail && detail.id === selected ? detail : null
+      const chosenFormat = chosen?.kind === 'database'
+        ? ({ mysql: 'MySQL', postgres: 'PostgreSQL' }[chosen.format] || String(chosen.format || '').toUpperCase())
+        : String(chosen?.format || chosen?.filename?.split('.').pop() || '').toUpperCase()
+      const chosenTableCount = chosen?.catalog?.table_count ?? chosen?.catalog?.tables?.length ?? chosen?.table_count ?? 0
       const headerMeta = chosen
         ? [
           chosen.deleted ? `${chosen.name}（已删除）` : chosen.read_only ? `${chosen.name}（计算时版本）` : chosen.name,
-          String(chosen.format || chosen.filename?.split('.').pop() || '').toUpperCase(),
-          `${(chosen.row_count ?? 0).toLocaleString()} 行`,
-          `${chosen.columns?.length || 0} 列`,
+          chosenFormat,
+          chosen.kind === 'database' ? `${chosenTableCount} 张表` : `${(chosen.row_count ?? 0).toLocaleString()} 行`,
+          chosen.kind === 'database' ? null : `${chosen.columns?.length || 0} 列`,
           chosen.note ? `${chosen.note}` : null,
         ].filter(Boolean).join(' · ')
         : `${items.length} 个数据源`
@@ -598,61 +628,69 @@
             title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
           }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null)
         : queryLog
+      const databaseResults = database
+        ? h(Fragment, null,
+          resultBar,
+          !result ? h('div', { 'data-xc-db-empty': true, style: { ...S.mutedSmall, padding: '10px 4px' } }, '执行 SQL 后，结果会显示在这里。') : null,
+          result ? h(DataTablePane, {
+            data: result,
+            tableKey: 'result',
+            page: resultPage,
+            totalRows: result.materialized_rows ?? result.total_rows,
+            onPage: loadResultPage,
+            busy,
+            title: '查询结果',
+            storageKey: detail.id + ':result',
+            fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
+          }) : null)
+        : null
       const detailView = detail ? h('div', { style: { display: 'flex', minWidth: 0, minHeight: 0, flex: 1, position: 'relative' } },
         h('div', { 'data-xc-data-main': true, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden' } },
-          database ? h(DatabasePane, { t, detail, busy, hasResult: Boolean(result), onRun: runSql, onCancel: () => sqlAbortRef.current?.abort?.(), onTest: runConnectionTest, onSecretSaved: () => choose(detail.id) }) : null,
-          resultBar,
-          database && !result
-            ? h('div', { 'data-xc-db-empty': true, style: { ...S.mutedSmall, padding: '10px 4px' } }, '执行 SQL 后，结果会显示在这里；也可以用右上角的全屏图标查看完整表格。')
-            : null,
-          database ? null : dataToolbar,
           database
-            ? (result ? h(DataTablePane, {
-          data: result,
-          tableKey: 'result',
-          page: resultPage,
-          totalRows: result.materialized_rows ?? result.total_rows,
-          onPage: loadResultPage,
-          busy,
-          title: '查询结果',
-          storageKey: detail.id + ':result',
-          fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
-        }) : null)
-            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, flex: '1 1 auto' } },
-              resultNote,
-              dataView === 'result' && result
-                ? h(DataTablePane, {
-          data: result,
-          tableKey: 'result',
-          page: resultPage,
-          totalRows: result.materialized_rows ?? result.total_rows,
-          onPage: loadResultPage,
-          busy,
-          title: '查询结果',
-          storageKey: detail.id + ':result',
-          fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
-          onFilterValue: (column, value) => {
-            setQueryConfig(current => ({ ...current, filters: [...(current.filters || []), { column, op: 'eq', value }] }))
-            setQueryPaneOpen(true)
-            setNotice('已添加筛选：' + column + ' = ' + String(value ?? ''))
-          },
-          onNotify: pushToast,
-          onResetFilters: () => {
-            setQueryConfig(current => ({ ...current, filters: [], groups: [], metrics: [] }))
-            setQueryPaneOpen(true)
-          },
-        })
-                : h(DataTablePane, {
-          data: detail,
-          tableKey: 'preview',
-          page: previewPage,
-          totalRows: detail.row_count,
-          onPage: loadPreviewPage,
-          busy,
-          title: '数据预览',
-          storageKey: detail.id + ':preview',
-          fetchRows: async (offset, limit) => (await getDatasource(selected, offset, limit))?.datasource?.rows || [],
-        }))),
+            ? h(DatabasePane, {
+              t, detail, busy, hasResult: Boolean(result),
+              onRun: runSql, onCancel: () => sqlAbortRef.current?.abort?.(),
+              onTest: runConnectionTest, onRefreshSchema: refreshSchema,
+              onSecretSaved: () => choose(detail.id), connectionCheck, schemaRefreshing,
+            }, databaseResults)
+            : h(Fragment, null,
+              resultBar,
+              dataToolbar,
+              h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, flex: '1 1 auto' } },
+                resultNote,
+                dataView === 'result' && result
+                  ? h(DataTablePane, {
+                    data: result,
+                    tableKey: 'result',
+                    page: resultPage,
+                    totalRows: result.materialized_rows ?? result.total_rows,
+                    onPage: loadResultPage,
+                    busy,
+                    title: '查询结果',
+                    storageKey: detail.id + ':result',
+                    fetchRows: async (offset, limit) => (await readDatasourceResult(result.id, offset, limit))?.result?.rows || [],
+                    onFilterValue: (column, value) => {
+                      setQueryConfig(current => ({ ...current, filters: [...(current.filters || []), { column, op: 'eq', value }] }))
+                      setQueryPaneOpen(true)
+                      setNotice('已添加筛选：' + column + ' = ' + String(value ?? ''))
+                    },
+                    onNotify: pushToast,
+                    onResetFilters: () => {
+                      setQueryConfig(current => ({ ...current, filters: [], groups: [], metrics: [] }))
+                      setQueryPaneOpen(true)
+                    },
+                  })
+                  : h(DataTablePane, {
+                    data: detail,
+                    tableKey: 'preview',
+                    page: previewPage,
+                    totalRows: detail.row_count,
+                    onPage: loadPreviewPage,
+                    busy,
+                    title: '数据预览',
+                    storageKey: detail.id + ':preview',
+                    fetchRows: async (offset, limit) => (await getDatasource(selected, offset, limit))?.datasource?.rows || [],
+                  })))),
         !database && queryPaneOpen ? h('div', {
           role: 'separator', tabIndex: 0, 'aria-orientation': 'vertical', 'aria-label': '调整查询栏宽度',
           'aria-valuenow': paneWidth, 'aria-valuemin': PANE_MIN, 'aria-valuemax': PANE_MAX,
@@ -778,10 +816,8 @@
                 title: '在对话中使用',
                 onClick: () => { referenceSource() },
                 buttonProps: { 'data-xc-reference-source': detail.id, disabled: busy },
-              }, h(ToolIcon, { name: 'open' }))
+              }, h(ToolIcon, { name: 'chat' }))
               : null,
-            detail ? h('span', { 'data-xc-toolbar-sep': 'query', style: S.toolbarSep }) : null,
-            h(IconButton, { title: '刷新', onClick: refresh, buttonProps: { 'data-xc-refresh-datasources': 'true', disabled: busy } }, h(ToolIcon, { name: 'refresh' })),
           ],
         }),
         detail?.read_only ? h(StatusLine, { 'data-xc-source-version': true }, '计算时版本 · 只读') : null,

@@ -11,12 +11,56 @@
       'ds.dbType': '类型', 'ds.dbName': '名称', 'ds.dbHost': '主机', 'ds.dbPort': '端口', 'ds.dbDatabase': '数据库', 'ds.dbUser': '用户',
       'ds.dbPassword': '密码', 'ds.dbSsl': '使用 SSL', 'ds.dbTest': '测试连接', 'ds.dbTesting': '连接中…', 'ds.dbConnected': '连接成功',
       'ds.dbSave': '保存连接', 'ds.dbNote': '密码只保存在本机加密凭据里：不会出现在界面、备份、导出文件、日志或 AI 上下文中。', 'ds.dbNeedsSecret': '这份连接来自备份，需要重新填写密码。',
-      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · 最多 5,000 行 · 15 秒超时 · 按 Ctrl+Enter 执行',
+      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · ≤5,000 行 · 15s · Ctrl+Enter 执行',
+      'ds.dbConfigured': '已配置', 'ds.dbUntested': '未测试', 'ds.dbConnectionOk': '连接正常', 'ds.dbConnectionFailed': '连接失败', 'ds.dbTestingConnection': '测试中…',
+      'ds.dbRefreshSchema': '刷新表结构', 'ds.dbRefreshingSchema': '刷新中…',
+      'ds.cancel': '取消', 'ds.dbUrl': '连接串', 'ds.dbUrlPlaceholder': '粘贴 mysql://… 或 postgres://…（可选）', 'ds.dbUrlApply': '填入信息',
     }
     const dsT = key => DS_TEXT[key] || key
 
+    /**
+     * Turn a pasted database URL into the same fields the dialog already uses.
+     * Keep the password in memory only until the form is saved; never log it.
+     */
+    function parseDatabaseUrl (raw) {
+      const text = String(raw ?? '').trim()
+      if (!text) throw new Error('请粘贴连接串，例如 mysql://user:password@127.0.0.1:3306/database')
+      const schemeMatch = text.match(/^([a-z][a-z0-9+.-]*):\/\//i)
+      const scheme = schemeMatch?.[1]?.toLowerCase() || ''
+      const format = ['mysql', 'mysql2'].includes(scheme) ? 'mysql' : ['postgres', 'postgresql'].includes(scheme) ? 'postgres' : ''
+      if (!format) throw new Error('连接串只支持 mysql:// 或 postgres:// 开头')
+      let parsed
+      try {
+        // WHATWG URL only parses authority for special schemes. HTTP is used
+        // solely as a parser for the host/user/password part; the original
+        // scheme was already validated above and is never treated as a URL to open.
+        parsed = new URL('http://' + text.slice(schemeMatch[0].length))
+      } catch { throw new Error('连接串格式不正确；示例：mysql://user:password@127.0.0.1:3306/database') }
+      let host = parsed.hostname
+      if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1)
+      if (!host) throw new Error('连接串里缺少主机名')
+      let decoded
+      try {
+        decoded = {
+          user: decodeURIComponent(parsed.username),
+          password: decodeURIComponent(parsed.password),
+          database: decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, '')),
+        }
+      } catch { throw new Error('连接串中的用户名、密码或数据库名包含无效的百分号编码') }
+      if (!decoded.user) throw new Error('连接串里缺少用户名')
+      if (!decoded.database || decoded.database.includes('/')) {
+        throw new Error('连接串里缺少数据库名；示例：mysql://user:password@127.0.0.1:3306/database')
+      }
+      const defaultPort = format === 'mysql' ? 3306 : 5432
+      const port = parsed.port ? Number(parsed.port) : defaultPort
+      if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('连接串端口应为 1～65535')
+      const sslText = (parsed.searchParams.get('ssl') || parsed.searchParams.get('sslmode') || parsed.searchParams.get('ssl-mode') || parsed.searchParams.get('tls') || '').toLowerCase()
+      return { format, host, port, database: decoded.database, user: decoded.user, password: decoded.password, ssl: ['1', 'true', 'yes', 'require', 'required'].includes(sslText) }
+    }
+
     // 两个页签的内容区同高，切换时不跳动；输入框必须可见（有底色与边框）。
     const SOURCE_PANEL_HEIGHT = '248px'
+    const DATABASE_SCHEMA_WIDTH = 220
     const DB_INPUT = {
       width: '100%', boxSizing: 'border-box', height: '30px', padding: '0 8px',
       background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit',
@@ -126,11 +170,19 @@
 
     function DatabaseForm ({ t, onSaved, onCancel }) {
       const [form, setForm] = useState({ format: 'mysql', host: '127.0.0.1', port: 3306, database: '', user: '', password: '', ssl: false, name: '' })
+      const [urlText, setUrlText] = useState('')
       const [checking, setChecking] = useState(false)
       const [checked, setChecked] = useState(null)
       const [error, setError] = useState('')
       const patch = (key, value) => setForm(current => ({ ...current, [key]: value, ...(key === 'format' ? { port: value === 'postgres' ? 5432 : 3306 } : {}) }))
       const payload = () => ({ ...form, name: form.name.trim() || `${form.database || 'database'}@${form.host}` })
+      const fillFromUrl = () => {
+        try {
+          const next = parseDatabaseUrl(urlText)
+          setForm(current => ({ ...current, ...next, name: current.name.trim() || `${next.database}@${next.host}` }))
+          setUrlText(''); setError(''); setChecked(null)
+        } catch (urlError) { setError(urlError.message); setChecked(null) }
+      }
       const test = async () => {
         setChecking(true); setError(''); setChecked(null)
         try { setChecked(await testDatabaseConnection(payload())) } catch (checkError) { setError(checkError.message) } finally { setChecking(false) }
@@ -149,12 +201,25 @@
           style: DB_INPUT, onChange: event => patch(key, event.target.value), ...props,
         }))
       const engineOptions = [{ value: 'mysql', label: 'MySQL' }, { value: 'postgres', label: 'PostgreSQL' }]
-      return h('div', { 'data-xc-db-form': true, style: { display: 'flex', flexDirection: 'column', gap: '10px', height: SOURCE_PANEL_HEIGHT, boxSizing: 'border-box' } },
+      return h('div', { 'data-xc-db-form': true, style: { display: 'flex', flexDirection: 'column', gap: '10px', minHeight: SOURCE_PANEL_HEIGHT, boxSizing: 'border-box' } },
         h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 12px', alignContent: 'start' } },
           h('label', { style: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', minWidth: 0 } },
             h('span', { style: S.mutedSmall }, t('ds.dbType')),
             h(Select, { value: form.format, options: engineOptions, ariaLabel: t('ds.dbType'), dataAttrs: { 'data-xc-db-field': 'format' }, onChange: value => patch('format', value) })),
           field(t('ds.dbName'), 'name', { placeholder: '展示名称（可空）' }),
+          h('div', { 'data-xc-db-url-row': true, style: { gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } },
+            h('span', { style: { ...S.mutedSmall, whiteSpace: 'nowrap' } }, t('ds.dbUrl')),
+            h('input', {
+              type: 'text', value: urlText, placeholder: t('ds.dbUrlPlaceholder'), 'aria-label': t('ds.dbUrlPlaceholder'),
+              'data-xc-db-url': true, autoComplete: 'off', spellCheck: false,
+              style: { ...DB_INPUT, flex: '1 1 auto', minWidth: 0 }, disabled: checking,
+              onChange: event => setUrlText(event.target.value),
+              onKeyDown: event => { if (event.key === 'Enter') { event.preventDefault(); fillFromUrl() } },
+            }),
+            h('button', {
+              type: 'button', style: S.btn, 'data-xc-db-url-apply': true, disabled: checking || !urlText.trim(),
+              onClick: fillFromUrl,
+            }, t('ds.dbUrlApply'))),
           field(t('ds.dbHost'), 'host'),
           field(t('ds.dbPort'), 'port', { type: 'number', min: 1, max: 65535 }),
           field(t('ds.dbDatabase'), 'database'),
@@ -166,7 +231,7 @@
           h('button', { type: 'button', style: S.btn, 'data-xc-db-test': true, disabled: checking, onClick: () => { test() } }, checking ? t('ds.dbTesting') : t('ds.dbTest')),
           checked ? h('span', { 'data-xc-db-test-result': 'ok', style: S.mutedSmall }, `${t('ds.dbConnected')} · ${checked.server_version || ''} · ${checked.latency_ms} 毫秒`) : null,
           h('span', { style: { flex: '1 1 auto' } }),
-          h('button', { type: 'button', style: S.btn, disabled: checking, onClick: onCancel }, t('settings.cancel')),
+          h('button', { type: 'button', style: S.btn, 'data-xc-db-cancel': true, disabled: checking, onClick: onCancel }, t('ds.cancel')),
           h('button', { type: 'button', style: S.btnPrimary, 'data-xc-db-save': true, disabled: checking, onClick: () => { save() } }, t('ds.dbSave'))),
         h('div', { style: { ...S.mutedSmall, lineHeight: 1.5 } }, t('ds.dbNote')),
         error ? h(StatusLine, { tone: 'alert' }, error) : null)
@@ -201,7 +266,7 @@
     }
 
     /** Detail pane of a database source: connection badge, schema rail, SQL, saved SQL. */
-    function DatabasePane ({ t, detail, busy, hasResult = false, onRun, onCancel, onTest, onSecretSaved }) {
+    function DatabasePane ({ t, detail, busy, hasResult = false, onRun, onCancel, onTest, onSecretSaved, onRefreshSchema, connectionCheck, schemaRefreshing = false, children }) {
       const [sql, setSql] = useState('')
       const [schemaOpen, setSchemaOpen] = useState(true)
       const [schemaQuery, setSchemaQuery] = useState('')
@@ -327,21 +392,52 @@
         try { await updateDatabaseSecret(detail.id, password); setPassword(''); onSecretSaved?.() } catch (saveError) { setError(saveError.message) } finally { setSaving(false) }
       }
       const runButton = h('button', { type: 'button', style: S.btnPrimary, 'data-xc-db-run': true, disabled: busy || !sql.trim(), onClick: () => run() }, busy ? t('ds.dbRunning') : t('ds.dbRun'))
-      return h('div', { 'data-xc-db-pane': detail.id, style: { flex: hasResult ? '0 0 auto' : '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 } },
+      const checkingConnection = connectionCheck?.status === 'checking'
+      const connectionStatus = detail.needs_secret ? 'needs_secret' : checkingConnection ? 'checking' : connectionCheck?.status === 'ok' ? 'ok' : connectionCheck?.status === 'failed' ? 'failed' : 'configured'
+      const timeLabel = value => {
+        try {
+          const date = new Date(value)
+          return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+        } catch { return '' }
+      }
+      const statusText = detail.needs_secret ? '需要填写密码'
+        : checkingConnection ? t('ds.dbTestingConnection')
+          : connectionCheck?.status === 'ok' ? `${t('ds.dbConnectionOk')}${connectionCheck.at ? ' · ' + timeLabel(connectionCheck.at) : ''}`
+            : connectionCheck?.status === 'failed' ? `${t('ds.dbConnectionFailed')}${connectionCheck.at ? ' · ' + timeLabel(connectionCheck.at) : ''}`
+              : `${t('ds.dbConfigured')} · ${t('ds.dbUntested')}`
+      const statusTitle = connectionCheck?.status === 'ok'
+        ? [connectionCheck.server_version, connectionCheck.latency_ms != null ? `${connectionCheck.latency_ms} ms` : ''].filter(Boolean).join(' · ')
+        : connectionCheck?.status === 'failed' ? connectionCheck.message || '' : statusText
+      const statusColor = connectionStatus === 'ok' ? 'var(--dsw-alias-state-success-primary, #2f9e6e)'
+        : connectionStatus === 'failed' ? 'var(--dsw-alias-state-error-primary, #dc2626)'
+          : connectionStatus === 'needs_secret' ? 'var(--dsw-alias-state-warn-primary, #e8a33d)'
+            : 'var(--dsw-alias-label-tertiary, inherit)'
+      const badgeTitle = [connectionLine, statusText, connectionCheck?.status === 'ok' ? statusTitle : null].filter(Boolean).join(' · ')
+      return h('div', { 'data-xc-db-pane': detail.id, style: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
+        h('div', { 'data-xc-db-toolbar': true, style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 } },
           h('span', {
-            'data-xc-db-badge': detail.needs_secret ? 'needs_secret' : 'ready',
+            'data-xc-db-badge': connectionStatus,
+            'data-xc-db-connection-status': connectionStatus,
+            title: badgeTitle,
             style: {
               display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '2px 8px', borderRadius: '999px',
               background: 'color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent)', ...S.mutedSmall, minWidth: 0,
             },
           },
-          h('span', { 'aria-hidden': true, style: { width: '6px', height: '6px', borderRadius: '50%', flex: '0 0 auto', background: detail.needs_secret ? 'var(--dsw-alias-state-warn-primary, #e8a33d)' : 'var(--dsw-alias-state-success-primary, #2f9e6e)' } }),
+          h('span', { 'aria-hidden': true, style: { width: '6px', height: '6px', borderRadius: '50%', flex: '0 0 auto', background: statusColor } }),
           h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, connectionLine)),
-          h('span', { style: S.mutedSmall }, `${tables.length} ${t('ds.tables')}`),
           h('span', { style: { flex: '1 1 auto' } }),
           typeof onTest === 'function'
-            ? h(IconButton, { title: '测试连接', onClick: () => onTest(), buttonProps: { 'data-xc-db-test-saved': true, disabled: busy } }, h(ToolIcon, { name: 'refresh' }))
+            ? h('button', {
+              type: 'button', style: S.btn, title: '测试已保存的连接',
+              'data-xc-db-test-saved': true, disabled: busy || checkingConnection, onClick: () => onTest(),
+            }, checkingConnection ? t('ds.dbTestingConnection') : t('ds.dbTest'))
+            : null,
+          typeof onRefreshSchema === 'function' && !detail.needs_secret
+            ? h('button', {
+              type: 'button', style: S.btn, title: '重新读取数据库表结构',
+              'data-xc-db-schema-refresh': true, disabled: busy || schemaRefreshing, onClick: () => onRefreshSchema(),
+            }, schemaRefreshing ? t('ds.dbRefreshingSchema') : t('ds.dbRefreshSchema'))
             : null,
           h(IconButton, { title: schemaOpen ? '收起表结构' : '展开表结构', onClick: () => setSchemaOpen(open => !open), buttonProps: { 'data-xc-db-schema-toggle': true, 'aria-expanded': schemaOpen ? 'true' : 'false' } }, h(ToolIcon, { name: 'panel' }))),
         detail.needs_secret
@@ -351,9 +447,9 @@
               h('input', { type: 'password', autoComplete: 'new-password', 'aria-label': t('ds.dbPassword'), 'data-xc-db-secret-input': true, value: password, style: DB_INPUT, onChange: event => setPassword(event.target.value) }),
               h('button', { type: 'button', style: S.btnPrimary, 'data-xc-db-secret-save': true, disabled: saving, onClick: () => { saveSecret() } }, t('ds.dbSecretSave'))),
             error ? h(StatusLine, { tone: 'alert' }, error) : null)
-          : h('div', { style: { display: 'flex', gap: '8px', flex: '1 1 auto', minHeight: 0 } },
+          : h('div', { style: { display: 'flex', gap: '8px', flex: '1 1 auto', minHeight: 0, minWidth: 0 } },
             schemaOpen && tables.length
-              ? h('div', { 'data-xc-db-schema': true, style: { flex: '0 0 200px', minWidth: 0, height: '240px', display: 'flex', flexDirection: 'column', gap: '4px', border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))', borderRadius: RADIUS.sm, padding: '6px' } },
+              ? h('div', { 'data-xc-db-schema': true, style: { flex: `0 0 ${DATABASE_SCHEMA_WIDTH}px`, minWidth: 0, minHeight: 0, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: '4px', border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))', borderRadius: RADIUS.sm, padding: '6px' } },
                 h('input', {
                   type: 'search', placeholder: '搜索表', value: schemaQuery, 'aria-label': '搜索表', 'data-xc-db-schema-search': true,
                   style: { ...DB_INPUT, height: '26px', flex: '0 0 auto' }, onChange: event => setSchemaQuery(event.target.value),
@@ -380,11 +476,12 @@
                         ...table.columns.slice(0, 40).map(column => h('span', { key: column.name, style: { ...S.mutedSmall, fontSize: '11px', lineHeight: 1.5 } }, column.name + ' · ' + column.type)))
                       : null))))
               : null,
-            h('div', { style: { flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px' } },
+            h('div', { 'data-xc-db-main-column': true, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '6px' } },
+              h('div', { 'data-xc-db-editor': true, style: { flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: '6px' } },
               h('textarea', {
                 'aria-label': t('ds.dbSql'), 'data-xc-db-sql': true, ref: sqlRef, value: sql, spellCheck: false, disabled: busy,
                 placeholder: 'SELECT * FROM 表名 LIMIT 100',
-                style: { ...DB_INPUT, height: '96px', padding: '8px', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', whiteSpace: 'pre', overflow: 'auto', resize: 'vertical' },
+                style: { ...DB_INPUT, height: hasResult ? '132px' : '172px', minHeight: '110px', padding: '8px', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', whiteSpace: 'pre', overflow: 'auto', resize: 'vertical' },
                 onChange: event => setSql(event.target.value),
                 onKeyDown: event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); run() } },
               }),
@@ -424,7 +521,8 @@
                     h('button', {
                       type: 'button', style: { ...S.btn, height: '22px', fontSize: '12px' }, 'data-xc-error-copy': true,
                       onClick: () => { try { navigator.clipboard.writeText(String(error)) } catch { /* ignore */ } },
-                    }, '复制')) : null,
+                    }, '复制')) : null),
+              children ? h('div', { 'data-xc-db-results': true, style: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '6px' } }, children) : null,
               tableMenu ? h(ContextMenu, {
                 x: tableMenu.x, y: tableMenu.y, onClose: () => setTableMenu(null),
                 items: [

@@ -620,8 +620,10 @@ test('the canvas list has one action and rows mirror the datasource list', () =>
   assert.doesNotMatch(CLIENT, /'data-xc-list-menu': 'true'/)
   assert.doesNotMatch(CLIENT, /const listMenuItems/)
   assert.match(CLIENT, /primaryAction: h\(ListPrimaryAction, \{\s*\n\s*label: t\('canvas\.new'\), icon: 'plus', onClick: onCreate,/)
-  // Restoring a backup lives with the canvas-level actions instead.
-  assert.match(CLIENT, /data: \{ 'data-xc-backup-import': 'true' \}, text: t\('canvas\.backupImport'\), iconName: 'archive', onSelect: openBackupPicker/)
+  // Backup/export live once in Canvas settings instead of a board-menu shortcut.
+  assert.doesNotMatch(CLIENT, /id: 'import-backup'/)
+  assert.match(CLIENT, /'data-xc-settings-export-backup': true/)
+  assert.match(CLIENT, /'data-xc-settings-import-backup': true/)
   // Rows ARE the shared row component — the two lists cannot drift again.
   assert.match(CLIENT, /h\(ListRow, \{\s*\n\s*key: c\.id,\s*\n\s*title: c\.name,/)
   assert.match(CLIENT, /h\(ListRow, \{\s*\n\s*key: item\.id,\s*\n\s*title: item\.name,/)
@@ -766,10 +768,10 @@ test('quiet chrome: hover-only card tools, provenance behind the menu, grouped t
   assert.match(CLIENT, /onPointerEnter: \(\) => setHovered\(true\)/)
   // Canvas toolbar states units and groups its controls. The title slot carries
   // the page identity; the canvas name and its counts ride in the meta slot.
-  assert.match(CLIENT, /`\$\{canvas\.name\} · \$\{canvas\.cards\.length\} \$\{t\('canvas\.cardCount'\)\} · \$\{t\('canvas\.revision'\)\} \$\{canvas\.revision\}`/)
+  assert.match(CLIENT, /`\$\{canvas\.name\} · \$\{canvas\.cards\.length\} \$\{t\('canvas\.cardCount'\)\}`/)
   assert.match(CLIENT, /'data-xc-toolbar-sep': 'palette'/)
   assert.match(CLIENT, /'data-xc-toolbar-sep': 'view'/)
-  assert.match(CLIENT, /'data-xc-toolbar-sep': 'io'/)
+  assert.doesNotMatch(CLIENT, /'data-xc-toolbar-sep': 'io'/)
   // Both lists select the shell way: a subtle rounded fill, no leading colour bar.
   assert.match(CLIENT, /\[data-xc-list-row\]\[data-selected="true"\]\{background:color-mix\(in srgb,var\(--dsw-alias-label-primary\) 8%,transparent\)\}/)
   assert.doesNotMatch(CLIENT, /inset 2px 0 0 var\(--dsw-alias-brand-primary\)/)
@@ -800,6 +802,23 @@ test('the query pane is on demand, draggable, and never replaces the raw preview
   assert.doesNotMatch(CLIENT, /查询结果已就绪/)
   assert.match(CLIENT, /'data-xc-data-toolbar': true, style: S\.subToolbar/)
   assert.match(CLIENT, /@media\(max-width:1100px\)\{\.xc-ds-page \[data-xc-query-pane\]\{position:absolute/, 'narrow windows overlay the pane')
+})
+
+test('datasource table controls use unambiguous icons and fullscreen keeps a visible exit', () => {
+  // One refresh: the page-level refresh is gone; the contextual table refresh
+  // remains the only refresh control on the data page.
+  assert.doesNotMatch(CLIENT, /data-xc-refresh-datasources/)
+  assert.match(CLIENT, /'data-xc-table-refresh': tableKey/)
+  // Chat reference, column visibility and field profile each get their own
+  // glyph instead of borrowing open/panel/compass (which looked like open,
+  // layout and a paper plane respectively).
+  assert.match(CLIENT, /data-xc-reference-source'[\s\S]{0,160}name: 'chat'/)
+  assert.match(CLIENT, /'data-xc-table-columns': tableKey[^\n]*name: 'columns'/)
+  assert.match(CLIENT, /'data-xc-table-profile': tableKey[^\n]*name: 'profile'/)
+  // Fullscreen replaces the tiny expand/collapse toggle with a labelled exit
+  // control in a persistent header; Escape stays available as the shortcut.
+  assert.match(CLIENT, /'data-xc-table-fullscreen-exit': tableKey/)
+  assert.doesNotMatch(CLIENT, /按 Esc 退出|全屏查看 · /, 'fullscreen relies on the visible exit control, not onboarding copy')
 })
 
 test('structured query help explains its limit and announces live status records', () => {
@@ -879,9 +898,10 @@ test('the menus are grouped, icon-consistent, honest about shortcuts and scrolla
   assert.match(CLIENT, /hint: 'Ctrl\+Shift\+Z'/)
   assert.match(CLIENT, /event\.altKey && !ctrl && !event\.shiftKey && key === 'b'/)
   assert.doesNotMatch(CLIENT, /hint: 'Control\+Alt\+B'/, 'the toggle keeps its shortcut in aria-keyshortcuts only')
-  // Icon semantics: one glyph per meaning.
-  assert.match(CLIENT, /id: 'export-html'.*iconName: 'open'/, 'export HTML uses the open glyph, not the layout one')
-  assert.match(CLIENT, /id: 'templates'.*iconName: 'layout'/)
+  // Icon semantics: one glyph per meaning. HTML no longer competes with the
+  // layout/template icon in the toolbar — exports are text buttons in settings.
+  assert.doesNotMatch(CLIENT, /id: 'export-html'/)
+  assert.match(CLIENT, /id: 'templates-menu'[\s\S]{0,160}iconName: 'layout'/)
   // A menu that outgrows the window scrolls instead of leaving it.
   assert.match(CLIENT, /maxHeight: pos\.maxHeight, overflowY: 'auto'/)
   assert.match(CLIENT, /function placePopupAt/)

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -24,4 +25,30 @@ test('the ECharts chunk uses the DSH 0.3 package-local chunk registration', () =
 
 test('the browser-facing prefix route declares required authentication', () => {
   assert.match(read('index.js'), /kind:\s*'prefix'[\s\S]*?auth:\s*'required'/)
+})
+
+test('the plugin exposes localized display metadata and an icon for DSH', () => {
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.version, '0.31.0')
+  assert.equal(pkg.exports['./icon'], './icon.svg')
+  assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
+  assert.ok(pkg.files.includes('icon.svg'))
+  assert.ok(pkg.files.includes('locale'))
+  assert.ok(existsSync(join(root, 'icon.svg')))
+  for (const language of ['zh', 'en']) {
+    const meta = JSON.parse(read(`locale/${language}.json`)).meta
+    assert.ok(meta.title && meta.description, `${language} metadata must be complete`)
+    assert.equal(meta.detail, undefined, 'README fallback is used; no incomplete detail document is declared')
+  }
+  const icon = read('icon.svg')
+  assert.match(icon, /^<svg[^>]+width="36"[^>]+height="36"/)
+  assert.doesNotMatch(icon, /<script|<style|on\w+\s*=/)
+})
+
+test('the verified compatibility matrix covers the current plugin and DSH baseline', () => {
+  const pkg = JSON.parse(read('package.json'))
+  const matrix = JSON.parse(read('docs/compatibility.json'))
+  assert.ok(matrix.verified.some(entry => entry.dsh === '0.3.0-rc.4' && entry.plugin === pkg.version && entry.status === 'verified'))
+  assert.match(read('docs/compatibility.md'), /已[验]?证|已验证/)
+  assert.match(read('package.json'), /"check:dsh-upstream":\s*"node scripts\/check-dsh-upstream\.mjs"/)
 })

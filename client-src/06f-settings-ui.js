@@ -36,7 +36,7 @@
       }, h('span', { style: { width: '18px', height: '18px', borderRadius: '50%', background: 'var(--dsw-alias-bg-base, #fff)', boxShadow: '0 1px 2px rgba(0,0,0,.25)' } }))
     }
 
-    function CanvasSettingsDialog ({ t, settings, error, saving, onChange, onResetZoom, changelog, onImported, onClose }) {
+    function CanvasSettingsDialog ({ t, settings, error, saving, onChange, onResetZoom, changelog, onImported, onClose, exporting = false, onExport, onExportCanvasBackup, onImportCanvasBackup }) {
       const [pane, setPane] = useState('display')
       const [changelogOpen, setChangelogOpen] = useState(false)
       const sections = [
@@ -46,7 +46,6 @@
         { id: 'about', label: t('settings.about') },
       ]
       const display = h('div', { 'data-xc-settings-pane': 'display' },
-        error ? h('div', { style: { ...S.errorBox, marginBottom: '8px' } }, error) : null,
         h(SettingsRow, { label: t('canvas.snap'), hint: t('settings.snapHint'), control: h(SettingSwitch, { checked: settings.snap, disabled: saving, onChange: value => onChange('snap', value), dataAttrs: { 'data-xc-setting': 'snap' } }) }),
         h(SettingsRow, { label: t('canvas.wide'), hint: t('settings.wideHint'), control: h(SettingSwitch, { checked: settings.wide, disabled: saving, onChange: value => onChange('wide', value), dataAttrs: { 'data-xc-setting': 'wide' } }) }),
         h(SettingsRow, { label: t('canvas.badges'), hint: t('settings.badgesHint'), control: h(SettingSwitch, { checked: settings.badges, disabled: saving, onChange: value => onChange('badges', value), dataAttrs: { 'data-xc-setting': 'badges' } }) }),
@@ -64,8 +63,36 @@
             ? h('button', { type: 'button', style: S.btn, 'data-xc-changelog': true, onClick: () => setChangelogOpen(true) }, t('settings.changelog'))
             : h('span', { style: S.mutedSmall }, '—'),
         }),
-        h(SettingsRow, { label: t('settings.changelogFile'), control: h('span', { style: S.mutedSmall }, 'CHANGELOG.md') }),
-        h(SettingsRow, { label: t('settings.export'), hint: t('settings.exportHint') }))
+        h(SettingsRow, { label: t('settings.changelogFile'), control: h('span', { style: S.mutedSmall }, 'CHANGELOG.md') }))
+      const groupStyle = { margin: '4px 0 2px', fontSize: FS, fontWeight: 500, color: 'var(--dsw-alias-label-secondary, inherit)' }
+      const backup = h('div', { 'data-xc-settings-pane': 'backup' },
+        h('h3', { style: groupStyle, 'data-xc-settings-group': 'canvas' }, t('settings.currentCanvas')),
+        h(SettingsRow, {
+          label: t('canvas.export'), hint: t('settings.exportPngHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-export-png': true, disabled: exporting, onClick: () => onExport?.(),
+          }, exporting ? t('canvas.exporting') : t('canvas.export')),
+        }),
+        h(SettingsRow, {
+          label: t('canvas.exportHtml'), hint: t('settings.exportHtmlHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-export-html': true, disabled: exporting, onClick: () => onExport?.('html'),
+          }, exporting ? t('canvas.exporting') : t('canvas.exportHtml')),
+        }),
+        h(SettingsRow, {
+          label: t('settings.canvasBackup'), hint: t('settings.canvasBackupHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-export-backup': true, disabled: exporting, onClick: () => onExportCanvasBackup?.(),
+          }, t('canvas.backupExport')),
+        }),
+        h(SettingsRow, {
+          label: t('settings.canvasBackupImport'), hint: t('settings.canvasBackupImportHint'),
+          control: h('button', {
+            type: 'button', style: S.btn, 'data-xc-settings-import-backup': true, disabled: exporting, onClick: () => onImportCanvasBackup?.(),
+          }, t('canvas.backupImport')),
+        }),
+        h('h3', { style: { ...groupStyle, marginTop: '18px' }, 'data-xc-settings-group': 'workspace' }, t('settings.workspaceBackup')),
+        h(BackupSection, { t, onImported }))
       return h(Dialog, {
         title: t('canvas.settings'), onClose, closeLabel: t('canvas.close'),
         width: 'min(920px, 94vw)', height: 'min(620px, 88vh)',
@@ -89,6 +116,7 @@
         onClick: () => setPane(section.id),
       }, section.label))),
       h('div', { style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, overflow: 'auto', padding: '12px 18px' }, 'data-xc-settings-content': pane },
-        pane === 'display' ? display : pane === 'backup' ? h('div', { 'data-xc-settings-pane': 'backup' }, h(BackupSection, { t, onImported })) : pane === 'storage' ? h('div', { 'data-xc-settings-pane': 'storage' }, h(StorageSection, { t })) : about),
+        error ? h('div', { style: { ...S.errorBox, marginBottom: '8px' }, 'data-xc-settings-error': true }, error) : null,
+        pane === 'display' ? display : pane === 'backup' ? backup : pane === 'storage' ? h('div', { 'data-xc-settings-pane': 'storage' }, h(StorageSection, { t })) : about),
       changelogOpen ? h(ChangelogDialog, { data: changelog, onClose: () => setChangelogOpen(false) }) : null))
     }

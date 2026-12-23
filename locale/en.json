@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Data canvas",
+    "description": "Open Data sources or Canvas in the DSH sidebar to import CSV / TSV / XLSX / Parquet files (up to 100 MiB) or connect read-only to MySQL / PostgreSQL. Turn query results into a persistent drag-and-drop canvas, cite versions in chat, verify or recompute results, and trace every number. Data and credentials stay local; databases are read-only."
+  }
+}

@@ -97,6 +97,27 @@
       const rowPitch = 22
       const closeSettings = useCallback(() => setSettingsOpen(false), [])
       const closeFocus = useCallback(() => setFocusId(null), [])
+      // Arrow keys move between cards while focus preview is open. A text
+      // field inside the preview (for example the table search) keeps its
+      // normal caret behaviour.
+      useEffect(() => {
+        if (!focusId) return undefined
+        const onKey = event => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          const target = event.target
+          if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+          const cards = canvas?.cards || []
+          const index = cards.findIndex(card => card.id === focusId)
+          if (index < 0) return
+          const next = cards[index + (event.key === 'ArrowRight' ? 1 : -1)]
+          if (!next) return
+          event.preventDefault?.()
+          setFocusId(next.id)
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [focusId, canvas?.cards])
       const closeSearch = useCallback(() => setSearchOpen(false), [])
       const closeTemplates = useCallback(() => setTemplatesOpen(false), [])
       const toggleSelection = useCallback(id => setSelection(previous => {
@@ -594,7 +615,7 @@
         if (!canvas || exporting) return
         setConfirmState({
           title: t('canvas.backupExport'),
-          confirmLabel: t('canvas.export'),
+          confirmLabel: t('canvas.backupExportConfirmLabel'),
           body: t('canvas.backupExportConfirm'),
           onConfirm: () => { setConfirmState(null); runExportBackup() },
         })
@@ -1227,6 +1248,7 @@
         options: PALETTE_NAMES.map(name => ({ value: name, label: t(`theme.palette.${name}`) })),
         onChange: next => setTheme({ ...theme, palette: next }),
         ariaLabel: t('theme.palette'),
+        title: t('theme.palette'),
         dataAttrs: { 'data-xc-theme-palette': 'true' },
         triggerStyle: { height: '28px', padding: '0 6px' },
       })
@@ -1243,43 +1265,63 @@
         triggerStyle: { height: '28px', padding: '0 4px' },
       })
 
-      // Off-screen cards: an icon + count. The list is a <details> child so it
-      // stays in the tree (keyboard reachable) and is absolutely positioned, so
-      // opening it never grows the header to a second line.
+      // Off-screen cards: a labelled button that opens the shared fixed
+      // ContextMenu. The old <details> list lived inside the header's
+      // `overflow: hidden`, which clipped the entries below the fold.
+      const openCompass = event => {
+        const rect = event?.currentTarget?.getBoundingClientRect?.() || { left: 8, bottom: 40 }
+        setMenu({
+          kind: 'compass',
+          x: Math.max(8, rect.left),
+          y: rect.bottom + 4,
+          items: outsideCards.map(c => ({
+            id: `compass-${c.id}`, text: `${c.direction} ${c.title}`,
+            data: { 'data-xc-compass-card': c.id },
+            onSelect: () => locateCard(c.id),
+          })),
+        })
+      }
       const compass = settings.wide && outsideCards.length
-        ? h('details', { style: S.compass, 'data-xc-compass': true },
-          h('summary', { style: S.compassSummary, title: t('canvas.outside'), 'aria-label': t('canvas.outside') },
-            h(ToolIcon, { name: 'compass' }),
-            h('span', { style: S.compassBadge }, String(outsideCards.length))),
-          h('div', { style: S.compassList, role: 'menu' },
-            ...outsideCards.map(c => h('button', {
-              key: c.id, type: 'button', role: 'menuitem',
-              style: { ...S.menuItem(false), width: '100%' },
-              'data-xc-compass-card': c.id,
-              onClick: () => locateCard(c.id),
-            }, `${c.direction} ${c.title}`))))
+        ? h(ToolbarButton, {
+          icon: 'compass',
+          label: `${t('canvas.outsideShort')} ${outsideCards.length}`,
+          title: t('canvas.outside'),
+          onClick: openCompass,
+          buttonProps: {
+            'data-xc-compass': true,
+            'aria-haspopup': 'menu',
+            'aria-expanded': menu?.kind === 'compass' ? 'true' : 'false',
+          },
+        })
         : null
+
+      // Layout is one labelled menu instead of two cryptic icons (the old grid
+      // meant "tidy" and the old split-panel glyph meant both template and HTML).
+      const layoutMenuItems = [
+        { id: 'arrange-menu', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
+          text: t('canvas.arrange'), onSelect: onArrange },
+        { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
+          text: t('canvas.templates'), onSelect: openTemplates },
+      ]
+      const openLayoutMenu = event => {
+        const rect = event?.currentTarget?.getBoundingClientRect?.() || { left: 8, bottom: 40 }
+        setMenu({ kind: 'layout', x: Math.max(8, rect.left), y: rect.bottom + 4, items: layoutMenuItems })
+      }
 
       // The ⋯ menu mirrors whatever folded, so the two can never drift: each
       // entry is emitted only when its inline counterpart is absent.
       const overflowGroups = [
         [
-          !inline.has('export-png') && { id: 'export-png', data: { 'data-xc-export': 'true' }, iconName: 'download',
-            text: exporting ? t('canvas.exporting') : t('canvas.export'), onSelect: () => onExport() },
-          !inline.has('export-html') && { id: 'export-html', data: { 'data-xc-export-html': true }, iconName: 'open',
-            text: t('canvas.exportHtml'), onSelect: () => onExport('html') },
-          !inline.has('backup') && { id: 'export-backup', data: { 'data-xc-export-backup': true }, iconName: 'archive',
-            text: t('canvas.backupExport'), onSelect: onExportBackup },
+          !inline.has('layout') && { id: 'arrange-menu', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
+            text: t('canvas.arrange'), onSelect: onArrange },
+          !inline.has('layout') && { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
+            text: t('canvas.templates'), onSelect: openTemplates },
         ],
         [
-          !inline.has('refresh') && { id: 'refresh', data: { 'data-xc-refresh': true }, iconName: 'refresh',
+          !inline.has('refresh') && { id: 'refresh', data: { 'data-xc-refresh-menu': true }, iconName: 'refresh',
             text: t('canvas.refresh'), onSelect: () => loadCanvas(canvas.id) },
-          !inline.has('arrange') && { id: 'arrange', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
-            text: t('canvas.arrange'), onSelect: onArrange },
           !inline.has('fit') && { id: 'fit', data: { 'data-xc-fit-menu': true }, iconName: 'fit',
             text: t('canvas.fit'), onSelect: fitAll },
-          !inline.has('templates') && { id: 'templates', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
-            text: t('canvas.templates'), onSelect: openTemplates },
           !inline.has('search') && { id: 'search', data: { 'data-xc-search-menu': true }, iconName: 'search',
             text: t('canvas.search'), onSelect: () => { setSearchQuery(''); setSearchOpen(true) } },
         ],
@@ -1295,9 +1337,10 @@
       // One divider between groups, never two in a row.
       const overflowMenuItems = overflowGroups
         .flatMap((group, index) => (index > 0 && group.length ? [{ separator: true }, ...group] : group))
+      const hasOverflowActions = overflowMenuItems.length > 0
       const openToolbarMenu = event => {
         const rect = event.currentTarget.getBoundingClientRect()
-        setMenu({ x: Math.max(8, rect.right - 180), y: rect.bottom + 4, items: overflowMenuItems })
+        setMenu({ kind: 'more', x: Math.max(8, rect.right - 180), y: rect.bottom + 4, items: overflowMenuItems })
       }
 
       // The header is the shared `PageHeader`: same 48px line, same 16px inset,
@@ -1310,37 +1353,35 @@
       inline.has('palette') && (inline.has('undo') || inline.has('redo')) ? h('span', { 'data-xc-toolbar-sep': 'palette', style: S.toolbarSep }) : null,
       inline.has('undo') ? h(IconButton, { title: `${t('canvas.undo')} (Ctrl+Z)`, onClick: onUndo, buttonProps: { 'data-xc-undo': 'true' } }, h(ToolIcon, { name: 'undo' })) : null,
       inline.has('redo') ? h(IconButton, { title: `${t('canvas.redo')} (Ctrl+Shift+Z)`, onClick: onRedo, buttonProps: { 'data-xc-redo': 'true' } }, h(ToolIcon, { name: 'redo' })) : null,
-      (inline.has('undo') || inline.has('redo')) && (inline.has('arrange') || inline.has('search') || inline.has('zoom') || inline.has('fit')) ? h('span', { 'data-xc-toolbar-sep': 'view', style: S.toolbarSep }) : null,
-      inline.has('arrange') ? h(IconButton, { title: t('canvas.arrange'), onClick: onArrange, buttonProps: { 'data-xc-arrange': 'true' } }, h(ToolIcon, { name: 'arrange' })) : null,
+      (inline.has('undo') || inline.has('redo')) && (inline.has('layout') || inline.has('search') || inline.has('zoom') || inline.has('fit')) ? h('span', { 'data-xc-toolbar-sep': 'view', style: S.toolbarSep }) : null,
+      inline.has('layout') ? h(ToolbarButton, {
+        icon: 'layout', label: t('canvas.layout'), title: t('canvas.layoutHint'), trailing: true, onClick: openLayoutMenu,
+        buttonProps: { 'data-xc-layout': true, 'aria-haspopup': 'menu', 'aria-expanded': menu?.kind === 'layout' ? 'true' : 'false' },
+      }) : null,
       inline.has('search') ? h(IconButton, { title: t('canvas.search'), onClick: () => { setSearchQuery(''); setSearchOpen(true) }, buttonProps: { 'data-xc-search': 'true' } }, h(ToolIcon, { name: 'search' })) : null,
       inline.has('zoom') ? zoomSelect : null,
-      inline.has('fit') ? h(IconButton, { title: t('canvas.fit'), onClick: fitAll, buttonProps: { 'data-xc-fit': 'true' } }, h(ToolIcon, { name: 'fit' })) : null,
-      inline.has('templates') ? h(IconButton, { title: t('canvas.templates'), onClick: openTemplates, buttonProps: { 'data-xc-templates': 'true' } }, h(ToolIcon, { name: 'layout' })) : null,
-      (inline.has('arrange') || inline.has('search') || inline.has('zoom') || inline.has('fit') || inline.has('templates')) && (inline.has('export-png') || inline.has('export-html') || inline.has('backup') || inline.has('refresh')) ? h('span', { 'data-xc-toolbar-sep': 'io', style: S.toolbarSep }) : null,
-      inline.has('export-png')
-        ? h(IconButton, { title: exporting ? t('canvas.exporting') : t('canvas.export'), onClick: () => onExport(), buttonProps: { 'data-xc-export': 'true', disabled: exporting } }, h(ToolIcon, { name: 'download' }))
-        : null,
-      inline.has('export-html')
-        ? h(IconButton, { title: t('canvas.exportHtml'), onClick: () => onExport('html'), buttonProps: { 'data-xc-export-html': 'true', disabled: exporting } }, h(ToolIcon, { name: 'layout' }))
-        : null,
-      inline.has('backup')
-        ? h(IconButton, { title: t('canvas.backupExport'), onClick: onExportBackup, buttonProps: { 'data-xc-export-backup': 'true', disabled: exporting } }, h(ToolIcon, { name: 'archive' }))
-        : null,
+      inline.has('fit') ? h(ToolbarButton, {
+        icon: 'fit', label: t('canvas.fit'), title: t('canvas.fit'), onClick: fitAll,
+        buttonProps: { 'data-xc-fit': true },
+      }) : null,
       inline.has('refresh')
         ? h(IconButton, { title: t('canvas.refresh'), onClick: () => loadCanvas(canvas.id), buttonProps: { 'data-xc-refresh': 'true' } }, h(ToolIcon, { name: 'refresh' }))
         : null,
-      inline.has('compass') ? compass : null,
-      // The ⋯ only appears once something actually folded, so a wide header
-      // stays uncluttered.
-      toolbarPlan.overflow.size
+      compass,
+      // The ⋯ only appears once an actual action folded, so a wide header stays
+      // uncluttered and a folded meta line alone never creates an empty menu.
+      hasOverflowActions
         ? h(IconButton, { title: t('canvas.more'), onClick: openToolbarMenu, buttonProps: { 'data-xc-more': 'true', 'aria-haspopup': 'menu' } }, h(ToolIcon, { name: 'more' }))
         : null,
-      h(IconButton, { title: t('canvas.settings'), onClick: () => setSettingsOpen(true), buttonProps: { 'data-xc-settings': 'true' } }, h(ToolIcon, { name: 'settings' })),
+      h(ToolbarButton, {
+        icon: 'settings', label: t('canvas.settingsShort'), title: t('canvas.settings'),
+        onClick: () => setSettingsOpen(true), buttonProps: { 'data-xc-settings': true },
+      }),
       ].filter(Boolean)
 
       const toolbar = h(PageHeader, {
         headerRef,
-        data: { 'data-xc-toolbar': toolbarWidth === null ? 'unmeasured' : (toolbarPlan.overflow.size ? 'compact' : 'full') },
+        data: { 'data-xc-toolbar': toolbarWidth === null ? 'unmeasured' : (hasOverflowActions ? 'compact' : 'full') },
         // Verbatim clone of the shell's sidebar toggle: same classes it uses,
         // same 28x28 ghost button, same glyph.
         toggle: h('button', {
@@ -1358,7 +1399,7 @@
         // `meta` folds like any other secondary control, but the canvas name is
         // never dropped: without it the header would not say which canvas this is.
         meta: inline.has('meta')
-          ? `${canvas.name} · ${canvas.cards.length} ${t('canvas.cardCount')} · ${t('canvas.revision')} ${canvas.revision}`
+          ? `${canvas.name} · ${canvas.cards.length} ${t('canvas.cardCount')}`
           : canvas.name,
         actions: headerActions,
       })
@@ -1467,11 +1508,10 @@
             x: event.clientX,
             y: event.clientY,
             items: [
-              // View → content → backup → danger last, in its own group.
+              // View → danger last, in its own group. Backup/import live in
+              // Canvas settings so the board menu stays about the canvas.
               { id: 'arrange-canvas', text: t('canvas.arrange'), iconName: 'arrange', onSelect: onArrange },
               { id: 'refresh-canvas', text: t('canvas.refresh'), iconName: 'refresh', onSelect: () => loadCanvas(canvas.id) },
-              { separator: true },
-              { id: 'import-backup', data: { 'data-xc-backup-import': 'true' }, text: t('canvas.backupImport'), iconName: 'archive', onSelect: openBackupPicker },
               { separator: true },
               { id: 'delete-canvas', text: t('canvas.deleteCanvas'), iconName: 'trash', danger: true, onSelect: () => onDelete(canvas.id) },
               ...(selection.size > 0 ? [
@@ -1541,13 +1581,25 @@
         settingsOpen ? h(CanvasSettingsDialog, {
           t, settings, error, saving: saveState === 'saving',
           onChange: changeSetting, onResetZoom: () => setZoom(1), changelog, onImported: reloadList, onClose: closeSettings,
+          exporting, onExport, onExportCanvasBackup: onExportBackup, onImportCanvasBackup: openBackupPicker,
         }) : null,
-        focusCard ? h(Dialog, { title: focusCard.title, onClose: closeFocus, large: true, closeLabel: t('canvas.close') },
-          h('div', { style: S.row },
-            h('button', { type: 'button', style: S.btn, disabled: canvas.cards.indexOf(focusCard) === 0, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) - 1].id) }, t('canvas.previous')),
+        focusCard ? h(Dialog, {
+          title: focusCard.title, onClose: closeFocus, large: true, closeLabel: t('canvas.close'),
+          // The dialog body must be a flex column, otherwise the focus body's
+          // flex:1 has no definite height and ECharts collapses to 60px.
+          bodyStyle: { display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+        },
+          h('div', { style: { ...S.row, flex: '0 0 auto', marginBottom: '8px' } },
+            h('button', { type: 'button', style: S.btn, 'data-xc-focus-prev': true, disabled: canvas.cards.indexOf(focusCard) === 0, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) - 1].id) }, t('canvas.previous')),
             h('span', { style: S.mutedSmall }, `${canvas.cards.indexOf(focusCard) + 1} / ${canvas.cards.length}`),
-            h('button', { type: 'button', style: S.btn, disabled: canvas.cards.indexOf(focusCard) === canvas.cards.length - 1, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) + 1].id) }, t('canvas.next'))),
-          h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' }, 'data-xc-focus-body': focusCard.id }, h(CardBody, { card: focusCard, t, theme: themeObj }))) : null,
+            h('button', { type: 'button', style: S.btn, 'data-xc-focus-next': true, disabled: canvas.cards.indexOf(focusCard) === canvas.cards.length - 1, onClick: () => setFocusId(canvas.cards[canvas.cards.indexOf(focusCard) + 1].id) }, t('canvas.next'))),
+          h('div', {
+            style: {
+              ...S.cardBody, flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column',
+              overflow: focusCard.type === 'chart' ? 'hidden' : 'auto',
+            },
+            'data-xc-focus-body': focusCard.id,
+          }, h(CardBody, { card: focusCard, t, theme: themeObj }))) : null,
         searchOpen ? h(Dialog, { title: t('canvas.search'), onClose: closeSearch, closeLabel: t('canvas.close') },
           h('input', { type: 'search', value: searchQuery, placeholder: t('canvas.searchHint'), 'aria-label': t('canvas.search'), 'data-xc-search-input': true,
             style: { width: '100%', padding: '8px', boxSizing: 'border-box', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))', borderRadius: RADIUS.sm },
