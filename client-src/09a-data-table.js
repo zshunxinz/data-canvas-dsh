@@ -31,6 +31,7 @@
       const [tableSearch, setTableSearch] = useState('')
       const [copiedTip, setCopiedTip] = useState('')
       const [fullscreen, setFullscreen] = useState(false)
+      const [fullscreenBounds, setFullscreenBounds] = useState(null)
       const [hidden, setHidden] = useState({})
       const [widths, setWidths] = useState({})
       const [frozenFirst, setFrozenFirst] = useState(false)
@@ -63,6 +64,27 @@
         const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); setFullscreen(false) } }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
+      }, [fullscreen])
+      // Cover only the data-source page, not the desktop menu or window
+      // controls. A viewport-fixed layer would sit under DSH's title bar and
+      // make the exit button collide with the native minimize/close buttons.
+      useLayoutEffect(() => {
+        if (!fullscreen) { setFullscreenBounds(null); return undefined }
+        const host = typeof document.querySelector === 'function' ? document.querySelector('.xc-ds-page') : null
+        if (!host || typeof host.getBoundingClientRect !== 'function') return undefined
+        const update = () => {
+          const rect = host.getBoundingClientRect()
+          if (!rect || rect.width <= 0 || rect.height <= 0) return
+          setFullscreenBounds(current => {
+            const next = { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+            return current && Object.keys(next).every(key => current[key] === next[key]) ? current : next
+          })
+        }
+        update()
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
+        observer?.observe(host)
+        window.addEventListener('resize', update)
+        return () => { observer?.disconnect(); window.removeEventListener('resize', update) }
       }, [fullscreen])
       useEffect(() => {
         const onKey = event => {
@@ -351,8 +373,9 @@
       const overlay = fullscreen ? h('div', {
         'data-xc-table-fullscreen-overlay': tableKey,
         // Below dialogs/popovers (1000+) so cell details can still open above
-        // fullscreen, while still covering the page chrome and side list.
-        style: { position: 'fixed', inset: 0, zIndex: 900, background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit', display: 'flex', flexDirection: 'column', padding: '8px' },
+        // fullscreen. Bounds are measured from the page shell so the layer
+        // starts below the desktop menu / native window buttons.
+        style: { position: 'fixed', ...(fullscreenBounds || { inset: 0 }), zIndex: 900, background: 'var(--dsw-alias-bg-base, #fff)', color: 'inherit', display: 'flex', flexDirection: 'column', padding: '8px', boxSizing: 'border-box' },
       },
       h('div', { style: { flex: '1 1 0%', minHeight: 0, display: 'flex', minWidth: 0 } }, pane)) : null
 

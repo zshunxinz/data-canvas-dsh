@@ -929,7 +929,11 @@ test('the datasource page mounts, and its query pane appears only when asked for
     const data = new DataStore(dir)
     const source = await data.import({ name: '渲染用数据源', filename: 'sales.csv', content_base64: Buffer.from('month,amount\nJan,10\n').toString('base64') })
     const { fetchOverride } = hostAdapter(store)
-    const { plugin } = loadClient({ fetchOverride })
+    const pageHost = { getBoundingClientRect: () => ({ left: 280, top: 52, width: 1400, height: 760 }) }
+    const { plugin } = loadClient({
+      fetchOverride,
+      environment: { document: { activeElement: null, querySelector: selector => selector === '.xc-ds-page' ? pageHost : null } },
+    })
     const CanvasPage = applyPlugin(plugin)
     const Page = CanvasPage.__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
     assert.ok(Page, 'the datasource page must be registered in the main slot')
@@ -1020,7 +1024,14 @@ test('the datasource page mounts, and its query pane appears only when asked for
       'there is exactly one refresh affordance for the result table')
     const fullscreen = renderedElements.find(el => el.props['data-xc-table-fullscreen'] === 'result')
     fullscreen.props.onClick(); render()
-    assert.ok(renderedElements.find(el => el.props['data-xc-table-fullscreen-overlay'] === 'result'), 'fullscreen layer opens')
+    await flushEffects(); render()
+    const fullscreenOverlay = renderedElements.find(el => el.props['data-xc-table-fullscreen-overlay'] === 'result')
+    assert.ok(fullscreenOverlay, 'fullscreen layer opens')
+    assert.equal(fullscreenOverlay.props.style.position, 'fixed')
+    assert.equal(fullscreenOverlay.props.style.left, 280)
+    assert.equal(fullscreenOverlay.props.style.top, 52)
+    assert.equal(fullscreenOverlay.props.style.width, 1400)
+    assert.equal(fullscreenOverlay.props.style.height, 760, 'fullscreen covers the page shell, not the desktop menu or window controls')
     const exitFullscreen = renderedElements.find(el => el.props['data-xc-table-fullscreen-exit'] === 'result')
     assert.ok(exitFullscreen, 'fullscreen has a dedicated, visible exit control')
     const fullscreenTools = renderedElements.find(el => el.props['data-xc-table-tools'] === 'result')
