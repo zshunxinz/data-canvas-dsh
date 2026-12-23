@@ -247,6 +247,12 @@
 
       const pane = h('div', { key: tableKey, 'data-xc-data-table': tableKey, style: { position: 'relative', flex: '1 1 0%', minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } },
         h('div', { 'data-xc-table-tools': tableKey, style: { flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 6px', minHeight: '28px', borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.16))' } },
+          fullscreen
+            ? h(ToolbarButton, {
+              icon: 'collapse', label: '退出全屏', title: '退出全屏 (Esc)',
+              onClick: () => setFullscreen(false), buttonProps: { 'data-xc-table-fullscreen-exit': tableKey },
+            })
+            : null,
           leading ? h('strong', { style: { ...S.mutedSmall, fontSize: '12px', color: 'var(--dsw-alias-label-primary)', whiteSpace: 'nowrap' } }, leading) : null,
           searchOpen
             ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flex: '0 1 auto', minWidth: 0 } },
@@ -260,12 +266,7 @@
             : null,
           h('span', { style: { flex: '1 1 auto' } }),
           copiedTip ? h('span', { style: { ...S.mutedSmall, whiteSpace: 'nowrap' } }, copiedTip) : null,
-          fullscreen
-            ? h(ToolbarButton, {
-              icon: 'collapse', label: '退出全屏', title: '退出全屏 (Esc)',
-              onClick: () => setFullscreen(false), buttonProps: { 'data-xc-table-fullscreen-exit': tableKey },
-            })
-            : h(IconButton, { title: '全屏查看表格', onClick: () => setFullscreen(value => !value), buttonProps: { 'data-xc-table-fullscreen': tableKey } }, h(ToolIcon, { name: 'expand' })),
+          fullscreen ? null : h(IconButton, { title: '全屏查看表格', onClick: () => setFullscreen(value => !value), buttonProps: { 'data-xc-table-fullscreen': tableKey } }, h(ToolIcon, { name: 'expand' })),
           h(IconButton, { title: '表内搜索', onClick: () => setSearchOpen(open => !open), buttonProps: { 'data-xc-table-search': tableKey, 'aria-expanded': searchOpen ? 'true' : 'false' } }, h(ToolIcon, { name: 'search' })),
           fullscreen ? null : h(IconButton, { title: '显示列 / 冻结首列', onClick: () => { setColsOpen(open => !open); setProfileOpen(false) }, buttonProps: { 'data-xc-table-columns': tableKey } }, h(ToolIcon, { name: 'columns' })),
           fullscreen ? null : h(IconButton, { title: '字段画像（当前页）', onClick: () => { setProfileOpen(open => !open); setColsOpen(false) }, buttonProps: { 'data-xc-table-profile': tableKey } }, h(ToolIcon, { name: 'profile' })),

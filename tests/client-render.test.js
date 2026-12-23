@@ -1023,6 +1023,10 @@ test('the datasource page mounts, and its query pane appears only when asked for
     assert.ok(renderedElements.find(el => el.props['data-xc-table-fullscreen-overlay'] === 'result'), 'fullscreen layer opens')
     const exitFullscreen = renderedElements.find(el => el.props['data-xc-table-fullscreen-exit'] === 'result')
     assert.ok(exitFullscreen, 'fullscreen has a dedicated, visible exit control')
+    const fullscreenTools = renderedElements.find(el => el.props['data-xc-table-tools'] === 'result')
+    const firstFullscreenTool = fullscreenTools.children.find(Boolean)
+    assert.equal(firstFullscreenTool.type?.name, 'ToolbarButton', 'exit is at the far left, not in the right-aligned icon cluster')
+    assert.equal(firstFullscreenTool.props.buttonProps?.['data-xc-table-fullscreen-exit'], 'result')
     assert.ok(exitFullscreen.children.some(child => child?.props?.['data-xc-toolbar-label'] && child.children.join('').includes('退出全屏')))
     assert.equal(renderedElements.find(el => el.props['data-xc-table-fullscreen'] === 'result'), undefined,
       'the ambiguous expand/collapse glyph is not the only exit affordance')
