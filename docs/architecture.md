@@ -58,12 +58,13 @@ secrets.key  本地主密钥（0600，或 XCHARTS_SECRET_KEY）
 
 统一前缀 `/api/xcharts-canvas`，主要资源：
 
-- `/canvases`、`/canvases/:id`、`/canvases/:id/layout`、`/canvases/:id/arrange`
+- `/canvases`、`/canvases/:id`、`/canvases/:id/layout`、`/canvases/:id/arrange`；`GET /canvases/:id?view=lean` 省略血缘，默认仍返回完整画布
 - `/datasources`、`/datasources/:id`、`/datasources/:id/query`、`/datasources/:id/schema`
-- `/datasources/:id/results/:resultId`、`/datasources/:id/usage`
+- `/datasources/:id/results/:resultId`、`/datasources/:id/usage`；页面查询结果也会登记可重算记录
 - `/datasources/test-connection`、`/datasources/database`、`/datasources/:id/secret`
 - `/capabilities`、`/changelog`、`/storage`、`/backup/export`、`/backup/import`
 - `/recipes`、`/recipes/:id`、`/recipes/:id/replays`、`/recipe-replays/:id`
+- `/canvases/:id/cards/:cardId/apply-result`（按卡片版本历史应用重算结果）
 
 ## 引用协议
 

@@ -29,7 +29,7 @@ test('the browser-facing prefix route declares required authentication', () => {
 
 test('the plugin exposes localized display metadata and an icon for DSH', () => {
   const pkg = JSON.parse(read('package.json'))
-  assert.equal(pkg.version, '0.32.0')
+  assert.equal(pkg.version, '0.33.0')
   assert.equal(pkg.exports['./icon'], './icon.svg')
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
   assert.ok(pkg.files.includes('icon.svg'))

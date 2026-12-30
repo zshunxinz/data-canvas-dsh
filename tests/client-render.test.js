@@ -9,6 +9,8 @@ import vm from 'node:vm'
 import { salesExample } from '../lib/examples.js'
 import { makeCard, CanvasStore } from '../lib/store.js'
 import { DataStore } from '../lib/data-store.js'
+import { captureRecipeFromToolResult, captureQueryResultRecipe } from '../lib/recipe-capture.js'
+import { RecipeStore } from '../lib/recipe-store.js'
 import { createApiHandler } from '../lib/routes.js'
 import { ReferenceService } from '../lib/reference-service.js'
 
@@ -139,7 +141,10 @@ function loadClient ({ initialCanvases = [CANVAS], failList = false, failExample
         payload = { canvases: canvases.map(c => ({ id: c.id, name: c.name, card_count: c.cards.length, updated_at: c.revision })) }
       } else if (options?.method === 'DELETE') {
         canvases = canvases.filter(c => path !== `/canvases/${c.id}`)
-      } else if (/^\/canvases\/[a-z0-9]+$/.test(path)) payload = canvases.find(c => path === `/canvases/${c.id}`)
+      } else if (/^\/canvases\/[a-z0-9]+(?:\?.*)?$/.test(path)) {
+        const pathname = path.split('?')[0]
+        payload = canvases.find(c => pathname === `/canvases/${c.id}`)
+      }
       else throw new Error(`unexpected request: ${path}`)
       return {
         ok: true,
@@ -625,7 +630,7 @@ test('pending card previews appear in the workspace and only visible user button
     const path = String(url).split('/api/xcharts-canvas')[1] || ''
     const method = options.method || 'GET'
     if (path === '/canvases' && method === 'GET') return { ok: true, status: 200, text: async () => JSON.stringify({ canvases: [{ id: canvas.id, name: canvas.name, card_count: canvas.cards.length, updated_at: canvas.revision }] }) }
-    if (path === '/canvases/' + canvas.id && method === 'GET') return { ok: true, status: 200, text: async () => JSON.stringify(canvas) }
+    if (path.split('?')[0] === '/canvases/' + canvas.id && method === 'GET') return { ok: true, status: 200, text: async () => JSON.stringify(canvas) }
     if (path === '/drafts' && method === 'GET') return { ok: true, status: 200, text: async () => JSON.stringify({ drafts }) }
     if (path === '/drafts/draft-confirm/confirm' && method === 'POST') {
       actions.push('confirm')
@@ -704,7 +709,7 @@ test('workspace polling replaces an older canvas preview with the feedback-gener
   const fetchOverride = async url => {
     const path = String(url).split('/api/xcharts-canvas')[1] || ''
     if (path === '/canvases') return { ok: true, status: 200, text: async () => JSON.stringify({ canvases: [{ id: canvas.id, name: canvas.name, card_count: 0, updated_at: canvas.revision }] }) }
-    if (path === '/canvases/' + canvas.id) return { ok: true, status: 200, text: async () => JSON.stringify(canvas) }
+    if (path.split('?')[0] === '/canvases/' + canvas.id) return { ok: true, status: 200, text: async () => JSON.stringify(canvas) }
     if (path === '/drafts') return { ok: true, status: 200, text: async () => JSON.stringify({ drafts }) }
     return { ok: false, status: 404, text: async () => JSON.stringify({ error: 'unexpected request: ' + path }) }
   }
@@ -1101,6 +1106,105 @@ test('provenance dialog copies the stored method and reports the outcome in plac
   await flushEffects(); render()
   assert.equal(copied, '自行计算平均数', 'copy takes the stored method, not a re-rendered guess')
   assert.ok(render().includes('已复制'), 'the button reports success in place')
+})
+
+test('a complete query recipe offers 重新计算 in the provenance dialog and reports a matching result', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xctracereplay-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const data = new DataStore(dir)
+  const source = await data.import({
+    name: '界面重算', filename: 'sales.csv',
+    content_base64: Buffer.from('region,amount\nA,10\nA,20\nB,7\n').toString('base64'),
+  })
+  const query = {
+    group_by: ['region'],
+    metrics: [{ op: 'sum', column: 'amount', as: 'total' }],
+    order_by: [{ column: 'total', direction: 'desc' }],
+    limit: 100,
+  }
+  const first = data.query(source.id, query)
+  const store = new CanvasStore(dir)
+  const canvas = store.createCanvas({ name: '重算界面' })
+  const added = data.addToCanvas(store, { result_id: first.id, canvas_id: canvas.id, type: 'table', title: '区域汇总' })
+  captureRecipeFromToolResult(dir, {
+    agent: { id: 'session-ui' }, callId: 'call-ui', name: 'datasource_query',
+    arguments: { datasource_id: source.id, query },
+  }, { isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, result: { ...first, rows: first.rows.slice(0, 20) } }) }] })
+
+  const { render } = await readyWorkspace({ ...hostAdapter(store), environment: { setTimeout, clearTimeout } })
+  await renderedElements.find(el => el.props['data-xc-card'] === added.card_id).props.onContextMenu({
+    preventDefault () {}, stopPropagation () {}, clientX: 10, clientY: 10,
+  })
+  await flushEffects(); render()
+  await renderedElements.find(el => el.props['data-xc-source-menu'] === added.card_id).props.onClick()
+  for (let i = 0; i < 6; i++) { await flushEffects(); render() }
+  const replay = renderedElements.find(el => el.props['data-xc-trace-replay'])
+  assert.ok(replay, 'the provenance dialog offers 重新计算 for a complete query recipe')
+  await replay.props.onClick()
+  for (let i = 0; i < 50; i++) {
+    await new Promise(resolve => setTimeout(resolve, 50))
+    await flushEffects(); render()
+    if (renderedElements.find(el => el.props['data-xc-replay-result'])) break
+  }
+  assert.ok(renderedElements.find(el => el.props['data-xc-replay-result']), 'the replay outcome appears in place')
+  assert.match(render(), /重新计算完成：结果与当前卡片一致/)
+  assert.equal(renderedElements.find(el => el.props['data-xc-trace-apply']), undefined, 'a matching result needs no card update')
+})
+
+test('a changed card offers 更新卡片 and applies the replay result after confirmation', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xctraceapply-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const data = new DataStore(dir)
+  const source = await data.import({
+    name: '界面更新', filename: 'sales.csv',
+    content_base64: Buffer.from('region,amount\nA,10\nA,20\nB,7\n').toString('base64'),
+  })
+  const query = {
+    group_by: ['region'],
+    metrics: [{ op: 'sum', column: 'amount', as: 'total' }],
+    order_by: [{ column: 'total', direction: 'desc' }],
+    limit: 100,
+  }
+  const first = data.query(source.id, query)
+  const recipe = captureQueryResultRecipe(dir, first)
+  const store = new CanvasStore(dir)
+  const canvas = store.createCanvas({ name: '更新界面' })
+  const added = data.addToCanvas(store, { result_id: first.id, canvas_id: canvas.id, type: 'table', title: '区域汇总' })
+  const current = data.query(source.id, { ...query, filters: [{ column: 'region', op: 'eq', value: 'A' }] })
+  new RecipeStore(dir).linkResult(current.id, recipe.id)
+  const applied = data.applyResultToCard(store, {
+    canvas_id: canvas.id, card_id: added.card_id, result_id: current.id, expected_revision: 2,
+  })
+  const currentVersionId = applied.card.data_version_id
+
+  const { render } = await readyWorkspace({ ...hostAdapter(store), environment: { setTimeout, clearTimeout } })
+  await renderedElements.find(el => el.props['data-xc-card'] === added.card_id).props.onContextMenu({
+    preventDefault () {}, stopPropagation () {}, clientX: 10, clientY: 10,
+  })
+  await flushEffects(); render()
+  await renderedElements.find(el => el.props['data-xc-source-menu'] === added.card_id).props.onClick()
+  for (let i = 0; i < 6; i++) { await flushEffects(); render() }
+  await renderedElements.find(el => el.props['data-xc-trace-replay']).props.onClick()
+  for (let i = 0; i < 80; i++) {
+    await new Promise(resolve => setTimeout(resolve, 50))
+    await flushEffects(); render()
+    if (renderedElements.find(el => el.props['data-xc-trace-apply'])) break
+  }
+  assert.match(render(), /重新计算完成：结果有变化/)
+  const update = renderedElements.find(el => el.props['data-xc-trace-apply'])
+  assert.ok(update, 'a changed current card offers 更新卡片')
+  await update.props.onClick()
+  for (let i = 0; i < 12; i++) { await flushEffects(); render() }
+
+  const updated = store.getCanvas(canvas.id)
+  const card = updated.cards.find(item => item.id === added.card_id)
+  assert.notEqual(card.binding.result_id, current.id)
+  assert.equal(data.result(card.binding.result_id).result_hash, first.result_hash)
+  assert.deepEqual(card.table_data.rows, first.rows)
+  assert.equal(store.getCardVersion(canvas.id, added.card_id, currentVersionId).version.card.binding.result_id, current.id,
+    'the previous card version stays readable')
+  assert.equal(renderedElements.find(el => el.props['data-xc-trace-dialog']), undefined, 'the dialog closes after applying')
+  assert.match(renderedElements.find(el => el.props['data-xc-notice']).children.join(''), /卡片已更新为新的计算结果/)
 })
 
 test('deleting a card asks nothing, writes once, and names the way back', async t => {

@@ -74,7 +74,14 @@
     const testSavedConnection = id => api(`/datasources/${id}/test`, { method: 'POST', body: '{}' })
     const getDatabaseSchema = (id, refresh = false) => api(`/datasources/${id}/schema${refresh ? '?refresh=1' : ''}`)
     const queryDatabaseSql = (id, body) => api(`/datasources/${id}/query`, { method: 'POST', body: JSON.stringify(body) })
-    const getCanvas = id => api(`/canvases/${id}`)
+    const getCanvas = id => api(`/canvases/${encodeURIComponent(id)}?view=lean`)
+    const startRecipeReplay = (recipeId, body = {}) => api(`/recipes/${encodeURIComponent(recipeId)}/replays`, {
+      method: 'POST', body: JSON.stringify(body),
+    })
+    const getRecipeReplay = runId => api(`/recipe-replays/${encodeURIComponent(runId)}`)
+    const applyReplayResultToCard = (canvasId, cardId, resultId, revision) => api(`/canvases/${encodeURIComponent(canvasId)}/cards/${encodeURIComponent(cardId)}/apply-result`, {
+      method: 'POST', body: JSON.stringify({ result_id: resultId, expected_revision: revision }),
+    })
     const createCanvas = name => api('/canvases', { method: 'POST', body: JSON.stringify({ name }) })
     // `expected_revision: null` means "no expectation stated", which is what an
     // in-place rename of a row that is not the open canvas must send.

@@ -1554,6 +1554,10 @@
         canvasId: canvas.id, cardId: sourceCard.id, versionId: sourceCard.traceVersionId || null,
         t, onClose: closeSourceDialog,
         onOpenCanvas: props.onOpenCanvas, onOpenDatasource: props.onOpenDatasource, onOpenSession: props.onOpenSession,
+        onCardUpdated: async () => {
+          await loadCanvas(canvas.id)
+          setNotice('卡片已更新为新的计算结果。')
+        },
         onAsk: props.onAsk ? async input => { await props.onAsk(input); closeSourceDialog() } : undefined,
       }) : null
       const focusCard = canvas.cards.find(c => c.id === focusId)

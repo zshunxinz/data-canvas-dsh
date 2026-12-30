@@ -2,7 +2,7 @@
 
 **把一次性的数据查询与 AI 分析，沉淀为可复用、可核对、可交付的本地分析画布。**
 
-![version](https://img.shields.io/badge/version-v0.32.0-2563eb)
+![version](https://img.shields.io/badge/version-v0.33.0-2563eb)
 ![license](https://img.shields.io/badge/license-MIT-16a34a)
 ![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.4-7c3aed)
 ![Node](https://img.shields.io/badge/Node-24.22.3%2B-339933)
@@ -63,7 +63,7 @@
 
 - **在对话中使用**：把数据源或查询结果作为版本化引用追加到 DSH 输入框；不覆盖草稿、不自动发送。
 - **输入 `@` 选择数据源**：在输入框中直接搜索数据源，插入同一个版本化引用。
-- **真实溯源**：每张数据卡保留不可变数据版本与来源关系；只读校验、复算、按版本查看历史结果和指定版本追问。
+- **真实溯源**：每张数据卡保留不可变数据版本与来源关系；只读校验、复算、按版本查看历史结果和指定版本追问；完整查询结果卡可在溯源中「重新计算」，有变化时确认后更新并保留旧版本。
 - **证据边界清楚**：原生查询可核对结果哈希；模型自行计算的内容只有明确关联到完成调用时才显示脱敏执行证据，并标注为待核对，不冒充已复核。
 - **落卡回执**：添加到画布后，结果工具条会保留「已添加到「画布名」· 查看画布」；点击直接定位新卡片。
 
@@ -113,7 +113,7 @@ ORDER BY amount DESC
 
 **4. 核对与复盘**
 
-卡片菜单的「**溯源**」集中展示数据版本、计算/查询口径、来源和关联会话。可以只读校验、复算、查看旧版本；数据或计算口径变化后，结果会保留原版本。
+卡片菜单的「**溯源**」集中展示数据版本、计算/查询口径、来源和关联会话。可以只读校验、复算、查看旧版本；完整查询结果卡还可「重新计算」，只有结果有变化时才出现「更新卡片」，更新不会抹掉旧版本。数据或计算口径变化后，结果会保留原版本。
 
 更多操作见 [使用说明](docs/usage.md)。
 
@@ -128,7 +128,7 @@ ORDER BY amount DESC
 **推荐：通过 DSH CLI 安装 GitHub 发布标签**
 
 ```bash
-dsh plugin --profile web add github:zshunxinz/data-canvas-dsh#v0.32.0
+dsh plugin --profile web add github:zshunxinz/data-canvas-dsh#v0.33.0
 ```
 
 > 把 `web` 换成你的 profile 名称。安装或升级后请重启 DSH；浏览器页面刷新即可加载新的客户端界面。
@@ -141,7 +141,7 @@ dsh plugin --profile web add github:zshunxinz/data-canvas-dsh#v0.32.0
 ```json
 {
   "dependencies": {
-    "data-canvas-dsh": "github:zshunxinz/data-canvas-dsh#v0.32.0"
+    "data-canvas-dsh": "github:zshunxinz/data-canvas-dsh#v0.33.0"
   },
   "dsh": {
     "profile": {
@@ -230,7 +230,7 @@ dsh plugin --profile web add ./data-canvas-dsh
 
 **为什么画布不自动跟随数据更新？**
 
-当前 v0.32.0 的数据源与查询结果是明确快照，不会静默改变既有卡片。可刷新画布、数据源新版本与依赖提示属于 [未来方向](docs/future-directions-2026-12-21.md) 中的规划，尚未承诺在当前版本可用。
+数据源与查询结果仍是明确快照，不会静默改变既有卡片。你可以在卡片「溯源」里重新计算查询，结果有变化时再确认更新；换一期文件的整批更新与自动刷新尚未开放，属于 [未来方向](docs/future-directions-2026-12-21.md) 中的规划。
 
 ## 开发与贡献
 
@@ -244,7 +244,7 @@ pnpm build:echarts  # 更新 ECharts chunk（升级 echarts 依赖后使用）
 pnpm pack           # 生成安装包
 ```
 
-当前全量测试共 **445 项**。测试覆盖布局、存储、路由、数据源、数据库、客户端渲染、工具 schema、主题、信任边界、撤销 / 重做、溯源、引用、配方、重放、序列化与快照等。
+当前全量测试共 **450 项**。测试覆盖布局、存储、路由、数据源、数据库、客户端渲染、工具 schema、主题、信任边界、撤销 / 重做、溯源、引用、配方、重放、结果更新、序列化与快照等。
 
 **代码地图**
 

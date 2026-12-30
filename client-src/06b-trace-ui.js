@@ -14,13 +14,14 @@
     })
     const getCardVersion = (canvasId, cardId, versionId = null) => api(`${cardTracePath(canvasId, cardId)}/version${cardTraceVersionQuery(versionId)}`)
 
-    function TraceDialog ({ canvasId, cardId, versionId = null, onClose, onOpenCanvas, onOpenDatasource, onOpenSession, onAsk, t }) {
+    function TraceDialog ({ canvasId, cardId, versionId = null, onClose, onOpenCanvas, onOpenDatasource, onOpenSession, onAsk, onCardUpdated, t }) {
       const [trace, setTrace] = useState(null)
       const [loading, setLoading] = useState(true)
       const [busy, setBusy] = useState(null)
       const [errors, setErrors] = useState({})
       const [checks, setChecks] = useState(null)
       const [recomputed, setRecomputed] = useState(null)
+      const [replayRun, setReplayRun] = useState(null)
       const [copied, setCopied] = useState(false)
       const generation = useRef(0)
       const targetVersion = useRef(versionId)
@@ -42,6 +43,7 @@
         setCopied(false)
         setChecks(null)
         setRecomputed(null)
+        setReplayRun(null)
         try {
           const result = await getCardTrace(canvasId, cardId, nextVersion)
           if (ticket !== generation.current) return
@@ -72,8 +74,8 @@
       const versions = Array.isArray(visible?.versions) ? visible.versions : []
       const title = visible?.card?.title || '卡片'
       const status = value => ({
-        linked: '已关联', changed: '当前源已变更', missing: '已缺失',
-        unrecorded: '未记录', pending: '待校验', available: '可打开', limited: '定位受限',
+        linked: '已关联', changed: '当前源已变更', missing: '已缺失', live: '数据库连接',
+        unrecorded: '未记录', pending: '待核对', available: '可打开', limited: '定位受限',
       })[value] || '未记录'
       const dataStatus = !data.length ? '未记录' : [...new Set(data.map(item => status(item.status)))].join('、')
       const method = text(calculation.method)
@@ -84,6 +86,22 @@
             ? (/sql/i.test(String(calculation.evidence?.language || calculation.evidence?.kind || '')) ? '已执行 SQL'
               : /python|javascript|script|shell/i.test(String(calculation.evidence?.language || calculation.evidence?.kind || '')) ? '执行脚本' : '执行记录')
             : '方法未记录'
+      const recipe = visible?.recipe || null
+      const replayableQuery = visible?.version?.current === true
+        && recipe?.executor_kind === 'plugin-query'
+        && recipe?.completeness === 'complete'
+        && calculation.evidence?.coverage === 'complete'
+      const canApplyReplay = typeof onCardUpdated === 'function' && visible?.version?.current === true
+      // A recipe keeps the original run's fingerprint. After a card has been
+      // updated it must be compared with the card's current bound result.
+      const replayCompared = replayRun?.status === 'succeeded'
+        ? (replayRun.observed?.result_hash && calculation.evidence?.result_hash
+            ? (replayRun.observed.result_hash === calculation.evidence.result_hash ? 'same' : 'different')
+            : 'unavailable')
+        : null
+      const calcLabel = calculation.kind === 'structured' || calculation.kind === 'sql' ? '查询结果'
+        : calculation.kind === 'execution' ? 'Agent 计算（待核对）'
+          : calculation.kind === 'declared' ? '声明的方法' : '未记录'
 
       async function run (area, action) {
         if (disabled) return
@@ -123,6 +141,29 @@
         const result = await recomputeCardTrace(canvasId, cardId, selectedVersion)
         if (current()) setRecomputed(result)
       })
+      const replay = () => run('replay', async current => {
+        if (!replayableQuery) return
+        const started = await startRecipeReplay(recipe.id)
+        let currentRun = started?.run
+        if (!currentRun?.id) throw new Error('重新计算没有返回运行记录。')
+        const deadline = Date.now() + 60000
+        while (currentRun.status === 'running' && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 350))
+          if (!current()) return
+          currentRun = (await getRecipeReplay(currentRun.id)).run
+        }
+        if (!current()) return
+        setReplayRun(currentRun)
+        if (currentRun.status === 'running') throw new Error('重新计算仍在进行，请稍后再试。')
+      })
+      const applyResult = () => run('apply', async current => {
+        if (!replayRun?.result_id) return
+        const canvas = await getCanvas(canvasId)
+        await applyReplayResultToCard(canvasId, cardId, replayRun.result_id, canvas.revision)
+        if (!current()) return
+        if (typeof onCardUpdated === 'function') await onCardUpdated()
+        if (typeof onClose === 'function') onClose()
+      })
       const copy = () => run('copy', async current => {
         if (!globalThis.navigator?.clipboard?.writeText) throw new Error('无法复制，请展开方法后手动复制')
         await globalThis.navigator.clipboard.writeText(method)
@@ -152,7 +193,7 @@
             onClick: () => load(targetVersion.current) }, '重试')],
         }) : null,
         visible ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-          h(SectionLabel, { label: `数据 ${dataStatus} · 计算 ${status(calculation.status)} · 会话 ${status(session.status)}`,
+          h(SectionLabel, { label: `数据 ${dataStatus} · 计算 ${calcLabel} · 会话 ${status(session.status)}`,
             actions: [button(busy === 'check' ? '校验中…' : '校验', check, false, { key: 'check' })] }),
           feedback('check', check),
           checks !== null ? h('div', { role: 'status', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, ...(checks.checks || []).map(item => h('div', { key: item.id, style: S.mutedSmall }, `${({ pass: '通过', fail: '不一致', partial: '部分结果', unknown: '未校验' })[item.status] || '未校验'} · ${item.message}`))) : null,
@@ -163,10 +204,25 @@
               display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, methodSummary) : null,
             method ? disclosure('展开方法', detail(method), 'method') : null,
             calculation.evidence ? disclosure('计算证据', detail(calculation.evidence), 'evidence') : null,
-            h('div', { style: { marginTop: 8 } }, button(busy === 'recompute' ? '复算中…' : '复算', recompute, calculation.kind !== 'structured')),
+            h('div', { style: { marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+              button(busy === 'recompute' ? '复算中…' : '复算', recompute, calculation.kind !== 'structured'),
+              replayableQuery ? button(busy === 'replay' ? '重新计算中…' : '重新计算', replay, false, { key: 'replay', 'data-xc-trace-replay': true }) : null),
             feedback('copy', method ? copy : null),
             feedback('recompute', calculation.kind === 'structured' ? recompute : null),
+            replayableQuery ? feedback('replay', replay) : null,
             recomputed !== null ? h('div', { role: 'status', style: S.mutedSmall }, ({ match: '结果一致', different: '结果不同', unavailable: '无法复算' })[recomputed.status] || '未完成', recomputed.reason ? ` · ${recomputed.reason}` : '') : null),
+            replayRun ? h('div', { role: 'status', 'data-xc-replay-result': true, style: { ...S.mutedSmall, marginTop: 6 } },
+              replayRun.status === 'failed'
+                ? `重新计算失败，仍显示当前结果${replayRun.error?.message ? '：' + replayRun.error.message : ''}`
+                : replayCompared === 'same'
+                  ? '重新计算完成：结果与当前卡片一致'
+                  : replayCompared === 'different'
+                    ? `重新计算完成：结果有变化${replayRun.observed?.row_count != null ? `（新结果 ${replayRun.observed.row_count} 行）` : ''}`
+                    : `重新计算完成：已生成新结果${replayRun.observed?.row_count != null ? `（${replayRun.observed.row_count} 行）` : ''}，暂无法比较`,
+              replayRun.status === 'succeeded' && replayRun.result_id && replayCompared !== 'same' && canApplyReplay
+                ? h('button', { type: 'button', style: { ...S.btn, marginLeft: 8 }, disabled, 'data-xc-trace-apply': true, onClick: applyResult }, busy === 'apply' ? '更新中…' : '更新卡片')
+                : null) : null,
+            feedback('apply', applyResult),
           !visible.version.current ? disclosure('查看历史卡片', h('div', { style: { height: 300, minWidth: 0 } }, h(CardBody, { card: visible.card, t, theme: resolveTheme('classic', null) })), 'preview') : null,
           h('section', null,
             h(SectionLabel, { label: '数据源' }),

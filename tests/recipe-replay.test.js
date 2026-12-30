@@ -93,6 +93,7 @@ test('a query recipe replays in a worker, creates a new result and verifies the 
   assert.equal(data.result(finished.result_id).result_hash, first.result_hash)
   assert.ok(data.result(first.id), 'the old result stays readable')
   assert.equal(service.listRuns(recipe.id).length, 1)
+  assert.equal(new RecipeStore(root).summaryForResult(finished.result_id).id, recipe.id, 'the replay result stays traceable to the recipe')
 }))
 
 test('an Agent recipe is delegated as a prompt and its captured output is verified', async () => withRoot(async root => {
@@ -166,4 +167,80 @@ test('the owner HTTP route starts and reads a query replay', async () => withRoo
   assert.equal(current.status, 'succeeded')
   assert.equal(current.match, 'same')
   assert.ok(current.result_id)
+}))
+
+test('a datasource page query records a complete query recipe for its result', async () => withRoot(async root => {
+  const data = new DataStore(root)
+  const source = await data.import({
+    name: '页面查询',
+    filename: 'sales.csv',
+    content_base64: Buffer.from('region,amount\nA,10\nA,20\nB,7\n').toString('base64'),
+  })
+  const handler = createApiHandler(() => new CanvasStore(root), '/api/xcharts-canvas')
+  const query = {
+    group_by: ['region'],
+    metrics: [{ op: 'sum', column: 'amount', as: 'total' }],
+    order_by: [{ column: 'total', direction: 'desc' }],
+    limit: 100,
+  }
+  const response = await request(handler, 'POST', `/api/xcharts-canvas/datasources/${source.id}/query`, { query })
+  assert.equal(response.statusCode, 200)
+  const { result } = response.json()
+  const recipe = new RecipeStore(root).summaryForResult(result.id)
+  assert.ok(recipe, 'the result links to a recipe without an Agent call')
+  assert.equal(recipe.executor_kind, 'plugin-query')
+  assert.equal(recipe.completeness, 'complete')
+  assert.equal(recipe.outputs[0].result_id, result.id)
+}))
+
+test('a replay result can update a bound card without losing its previous version', async () => withRoot(async root => {
+  const { data, source, first, recipe } = await queryFixture(root)
+  const store = new CanvasStore(root)
+  const canvas = store.createCanvas({ name: '结果更新' })
+  const added = data.addToCanvas(store, {
+    result_id: first.id, canvas_id: canvas.id, type: 'table', title: '区域汇总',
+  })
+  const next = data.query(source.id, {
+    group_by: ['region'],
+    metrics: [{ op: 'sum', column: 'amount', as: 'total' }],
+    filters: [{ column: 'region', op: 'eq', value: 'A' }],
+    order_by: [{ column: 'total', direction: 'desc' }],
+    limit: 100,
+  })
+  const before = store.getCardVersion(canvas.id, added.card_id, added.version_id).version.card
+  const applied = data.applyResultToCard(store, {
+    canvas_id: canvas.id, card_id: added.card_id, result_id: next.id, expected_revision: 2,
+  })
+  assert.equal(applied.revision, 3)
+  assert.equal(applied.card.binding.result_id, next.id)
+  assert.deepEqual(applied.card.table_data.rows, next.rows)
+  assert.match(applied.card.source.query, new RegExp(next.id))
+  assert.deepEqual(store.getCardVersion(canvas.id, added.card_id, added.version_id).version.card.table_data.rows, before.table_data.rows)
+  assert.equal(new RecipeStore(root).summaryForResult(next.id), null, 'a direct result update does not invent a recipe link')
+  assert.equal(recipe.id.length > 0, true)
+
+  const partial = data.query(source.id, { group_by: ['region'], metrics: [{ op: 'sum', column: 'amount', as: 'total' }], limit: 1 })
+  assert.throws(() => data.applyResultToCard(store, {
+    canvas_id: canvas.id, card_id: added.card_id, result_id: partial.id, expected_revision: 3,
+  }), { code: 'RESULT_INCOMPLETE' })
+
+  const restored = store.undo(canvas.id, 3).canvas
+  const restoredCard = restored.cards.find(card => card.id === added.card_id)
+  assert.equal(restoredCard.binding.result_id, first.id)
+  assert.deepEqual(restoredCard.table_data.rows, first.rows)
+}))
+
+test('the lean canvas route omits lineage while preserving the render payload', async () => withRoot(async root => {
+  const store = new CanvasStore(root)
+  const canvas = store.createCanvas({ name: '轻量画布', cards: [{ type: 'text', title: '说明', text_content: 'v1' }] })
+  store.updateCard(canvas.id, canvas.cards[0].id, { text_content: 'v2' })
+  const handler = createApiHandler(() => new CanvasStore(root), '/api/xcharts-canvas')
+  const full = await request(handler, 'GET', `/api/xcharts-canvas/canvases/${canvas.id}`)
+  const lean = await request(handler, 'GET', `/api/xcharts-canvas/canvases/${canvas.id}?view=lean`)
+  assert.equal(full.statusCode, 200)
+  assert.equal(lean.statusCode, 200)
+  assert.ok(full.json().lineage)
+  assert.equal(lean.json().lineage, undefined)
+  assert.deepEqual(lean.json().cards.map(card => card.id), full.json().cards.map(card => card.id))
+  assert.equal(lean.json().revision, full.json().revision)
 }))
