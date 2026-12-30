@@ -44,6 +44,10 @@ results/     查询结果快照
 inputs/      溯源用的输入快照
 history/     撤销历史
 executions/  执行记录
+recipes/     可重放分析配方（完整代码/命令、输出指纹；独立增量 sidecar）
+recipe-manifests/ 可选补全的输入/环境声明（不修改基础 Recipe）
+recipe-links/ 查询结果到 Recipe 的关联索引
+recipe-replay-runs/ 单 Recipe 重放记录（状态、输出指纹、对照）
 followups/   追问草稿
 usages/      引用使用记录（按月）
 secrets/     AES-256-GCM 加密凭据
@@ -59,6 +63,7 @@ secrets.key  本地主密钥（0600，或 XCHARTS_SECRET_KEY）
 - `/datasources/:id/results/:resultId`、`/datasources/:id/usage`
 - `/datasources/test-connection`、`/datasources/database`、`/datasources/:id/secret`
 - `/capabilities`、`/changelog`、`/storage`、`/backup/export`、`/backup/import`
+- `/recipes`、`/recipes/:id`、`/recipes/:id/replays`、`/recipe-replays/:id`
 
 ## 引用协议
 
@@ -75,6 +80,7 @@ AI 先解析引用再回答；引用只表示"可读取的内容"，不表示授
 画布：`canvas_create`、`canvas_add_card`、`canvas_update_card`、`canvas_add_result`、`canvas_list`、`canvas_read`、`canvas_delete`、`canvas_followup`；
 数据源：`datasource_list`、`datasource_import`、`datasource_describe`、`datasource_query`、`datasource_test_connection`；
 其他：`measure_create`、`analysis_read_result`、`xcharts_context`、`canvas_followup_context`。
+配方（可选）：`analysis_recipe_register`。
 
 ## 兼容性
 

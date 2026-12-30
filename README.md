@@ -2,7 +2,7 @@
 
 **把一次性的数据查询与 AI 分析，沉淀为可复用、可核对、可交付的本地分析画布。**
 
-![version](https://img.shields.io/badge/version-v0.31.0-2563eb)
+![version](https://img.shields.io/badge/version-v0.32.0-2563eb)
 ![license](https://img.shields.io/badge/license-MIT-16a34a)
 ![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.4-7c3aed)
 ![Node](https://img.shields.io/badge/Node-24.22.3%2B-339933)
@@ -69,7 +69,7 @@
 
 ### 与 DSH 协作
 
-- 注册 **17 个模型工具**，覆盖画布、数据源、结果、引用和溯源；
+- 注册 **18 个模型工具**，覆盖画布、数据源、结果、引用、溯源与可选配方登记；
 - `canvas_add_card` / `canvas_update_card` 生成待确认预览，只有用户确认后才写入；
 - `canvas_add_result` 直接把已保存的结果转换为卡片，不再要求模型抄写数据数组；
 - 对话内的工具卡片可直接显示图表，并跳转到画布、数据源或溯源。
@@ -121,14 +121,14 @@ ORDER BY amount DESC
 
 **前置条件**
 
-- DeepSeek Harness `0.3.0-rc.4` 及兼容的 0.3.x（插件声明 `engines.dsh: ^0.3.0-rc.4`）；
+- DeepSeek Harness `0.4.0-rc.2` 及兼容的 0.4.x（插件声明 `engines.dsh: ^0.3.0-rc.4 || ^0.4.0-rc.2`）；
 - Node.js `24.22.3+`（24.x）或 `26.13.1+`；
 - MySQL 5.7+ / PostgreSQL 12+（仅连接数据库时需要）。
 
 **推荐：通过 DSH CLI 安装 GitHub 发布标签**
 
 ```bash
-dsh plugin --profile web add github:zshunxinz/data-canvas-dsh#v0.31.0
+dsh plugin --profile web add github:zshunxinz/data-canvas-dsh#v0.32.0
 ```
 
 > 把 `web` 换成你的 profile 名称。安装或升级后请重启 DSH；浏览器页面刷新即可加载新的客户端界面。
@@ -141,7 +141,7 @@ dsh plugin --profile web add github:zshunxinz/data-canvas-dsh#v0.31.0
 ```json
 {
   "dependencies": {
-    "data-canvas-dsh": "github:zshunxinz/data-canvas-dsh#v0.31.0"
+    "data-canvas-dsh": "github:zshunxinz/data-canvas-dsh#v0.32.0"
   },
   "dsh": {
     "profile": {
@@ -191,14 +191,14 @@ dsh plugin --profile web add ./data-canvas-dsh
 
 | 项目 | 支持范围 |
 | --- | --- |
-| DeepSeek Harness | `0.3.0-rc.4` 及兼容的 0.3.x（`engines.dsh: ^0.3.0-rc.4`） |
+| DeepSeek Harness | `0.4.0-rc.2` 及兼容的 0.4.x（同时保留 0.3.x 安装范围：`^0.3.0-rc.4 || ^0.4.0-rc.2`） |
 | Node.js | `24.22.3+`（24.x）或 `26.13.1+` |
 | 文件导入 | CSV / TSV / XLSX / Parquet；单文件 ≤ **100 MiB**、≤ 100 万行、≤ 2000 万单元格、≤ 100 列 |
 | 数据库 | MySQL 5.7+ / PostgreSQL 12+；只读 |
 | 查询结果 | 每份快照最多保存 5,000 行；图表卡需要完整且不超过 500 行的结果 |
 | 当前形态 | 本地单用户；数据源和卡片保存的是快照，暂未内置数据源自动刷新、云端同步或多人协作 |
 
-**DSH 仍在快速迭代。** 本插件当前版本针对 DSH `0.3.0-rc.4` 做了真实适配与回归：版本声明、ECharts chunk 注册、WebServer 认证、`toolview` 参数视图、locale、主题变量和 `@数据源` 触发器生命周期都已更新。DSH 新版本发布后可能需要同步升级插件；已验证版本与检查清单见 [兼容性](docs/compatibility.md)，发布变化见 [CHANGELOG](CHANGELOG.md)，未来兼容计划见 [未来方向](docs/future-directions-2026-12-21.md)。
+**DSH 仍在快速迭代。** 本插件当前版本针对 DSH `0.4.0-rc.2` 做了真实适配与回归：版本声明、ECharts chunk 注册、WebServer 认证、`toolview` 参数视图、locale、主题变量和 `@数据源` 触发器生命周期都已复核。DSH 新版本发布后可能需要同步升级插件；已验证版本与检查清单见 [兼容性](docs/compatibility.md)，发布变化见 [CHANGELOG](CHANGELOG.md)，未来兼容计划见 [未来方向](docs/future-directions-2026-12-21.md)。
 
 ## 常见问题
 
@@ -230,7 +230,7 @@ dsh plugin --profile web add ./data-canvas-dsh
 
 **为什么画布不自动跟随数据更新？**
 
-当前 v0.31.0 的数据源与查询结果是明确快照，不会静默改变既有卡片。可刷新画布、数据源新版本与依赖提示属于 [未来方向](docs/future-directions-2026-12-21.md) 中的规划，尚未承诺在当前版本可用。
+当前 v0.32.0 的数据源与查询结果是明确快照，不会静默改变既有卡片。可刷新画布、数据源新版本与依赖提示属于 [未来方向](docs/future-directions-2026-12-21.md) 中的规划，尚未承诺在当前版本可用。
 
 ## 开发与贡献
 
@@ -244,7 +244,7 @@ pnpm build:echarts  # 更新 ECharts chunk（升级 echarts 依赖后使用）
 pnpm pack           # 生成安装包
 ```
 
-当前全量测试共 **434 项**。测试覆盖布局、存储、路由、数据源、数据库、客户端渲染、工具 schema、主题、信任边界、撤销 / 重做、溯源、引用、序列化与快照等。
+当前全量测试共 **445 项**。测试覆盖布局、存储、路由、数据源、数据库、客户端渲染、工具 schema、主题、信任边界、撤销 / 重做、溯源、引用、配方、重放、序列化与快照等。
 
 **代码地图**
 

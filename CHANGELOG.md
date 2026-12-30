@@ -1,5 +1,11 @@
 # 更新记录
 
+## v0.32.0 — 2026-12-30
+
+- **可重放分析资产 P0/P1/P2a**：新增 `recipes/` 配方 sidecar，从 `tools/result` 异步捕获 `execute_python` / `bash` / `pwsh` 的完整工具参数与 stdout 指纹，并捕获 `datasource_query` 的完整查询配方（数据源哈希、查询规格、结果指纹）；`recipe-links/` 把查询结果关联到配方；`canvas_trace` 返回不含代码正文的 Recipe 摘要（输入、输出、环境、完整性状态），结果卡片自动解析查询配方；新增可选的 `analysis_recipe_register` 工具补全输入清单与环境声明，`recipe-manifests/` 独立记录且不修改捕获的代码、结果与卡片。未登记输入/环境时如实标记 `missing_inputs`，不宣称可重放。方案见 `docs/replayable-analysis-assets-plan-2026-12-24.md`。
+- **可重放分析资产 P3（后端）**：新增 `recipe-replay-runs/` 与单 Recipe 重放接口 `GET/POST /api/xcharts-canvas/recipes/:id/replays`、`GET /api/xcharts-canvas/recipe-replays/:id`、`GET /api/xcharts-canvas/recipes`；查询 Recipe 在 worker 中重跑（不阻塞主线程），产出新结果并比对结果哈希；Agent Recipe 通过可选的 `sessionController.prompt` 交回会话原样执行，`tools/result` 观察器按 session + 工具 + 参数哈希匹配重放，并校验 stdout 指纹；不执行插件内代码、不自动改卡片。同步修复 `data-parser` 仅在其专属 worker 内执行解析，避免其他 worker 导入 DataStore 时误解析 workerData。
+- **兼容 DSH 0.4.0-rc.2**：`engines.dsh` 扩展为 `^0.3.0-rc.4 || ^0.4.0-rc.2`，修复因只声明 0.3 范围被插件管理器以 `incompatible-version` 停用的问题；复核 0.4 升级指南适用项：`tools/result`、`webServer.register({auth:'required'})`、`tool.call.toolview`、`conversation.input.dock`、`shell.overlay`、`sidebar.panellist` 及 `sessionController.prompt` 契约保持可用；标准 Web 组合仍提供 `inputTriggers` 服务。插件版本升至 0.32.0。
+
 ## v0.31.0 — 2026-12-21
 
 - **插件管理器展示**：新增中文/英文展示元数据与原创网格分析画布图标，导出 `./locale/*.json`、`./icon` 并纳入包文件；不启用插件也能在 DSH 中看到本地化标题、描述与图标。

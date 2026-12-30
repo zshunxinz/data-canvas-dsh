@@ -1,6 +1,6 @@
 {
   "name": "data-canvas-dsh",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "type": "module",
   "description": "DeepSeek Harness 画布插件：持久化分析画布、数据源引用与卡片溯源；更新见插件内「最近更新」。",
   "main": "./index.js",
@@ -27,7 +27,7 @@
   ],
   "scripts": {
     "build:client": "node scripts/build-client.mjs",
-    "test": "node scripts/build-client.mjs && node --test tests/grid.test.js tests/store.test.js tests/tools.test.js tests/routes.test.js tests/data-source.test.js tests/database.test.js tests/examples.test.js tests/client-render.test.js tests/client-static.test.js tests/snap.test.js tests/tool-schema.test.js tests/themes.test.js tests/trust.test.js tests/undo.test.js tests/trace.test.js tests/lineage.test.js tests/followup.test.js tests/reference.test.js tests/dsh-compat.test.js",
+    "test": "node scripts/build-client.mjs && node --test tests/grid.test.js tests/store.test.js tests/tools.test.js tests/routes.test.js tests/data-source.test.js tests/database.test.js tests/examples.test.js tests/client-render.test.js tests/client-static.test.js tests/snap.test.js tests/tool-schema.test.js tests/themes.test.js tests/trust.test.js tests/undo.test.js tests/trace.test.js tests/lineage.test.js tests/followup.test.js tests/reference.test.js tests/recipe-capture.test.js tests/recipe-register.test.js tests/recipe-replay.test.js tests/dsh-compat.test.js",
     "build:echarts": "node scripts/build-echarts-chunk.mjs",
     "check:dsh-upstream": "node scripts/check-dsh-upstream.mjs",
     "check:drivers": "node scripts/check-drivers.mjs",
@@ -36,7 +36,7 @@
   },
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.2"
   },
   "dsh": {
     "bundle": {

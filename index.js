@@ -27,6 +27,9 @@ import { traceToolDefinitions } from './lib/trace-tools.js'
 import { referenceToolDefinitions } from './lib/reference-tools.js'
 import { ReferenceService } from './lib/reference-service.js'
 import { captureExecution } from './lib/execution-evidence.js'
+import { queueRecipeCapture } from './lib/recipe-capture.js'
+import { recipeToolDefinitions } from './lib/recipe-tools.js'
+import { observeReplayToolResult } from './lib/recipe-replay.js'
 import { ensureExampleSource } from './lib/example-data.js'
 
 export const name = 'data-canvas-dsh'
@@ -47,9 +50,9 @@ export function apply (ctx, config = {}) {
     return join(home, 'storages', 'xcharts-canvas')
   }
 
-  const services = () => ({ sessionQuery: ctx.get?.('sessionQuery') })
+  const services = () => ({ sessionQuery: ctx.get?.('sessionQuery'), sessionController: ctx.get?.('sessionController') })
   let registered = 0
-  for (const definition of [...canvasToolDefinitions(resolveRoot), ...dataToolDefinitions(resolveRoot), ...traceToolDefinitions(resolveRoot, services), ...referenceToolDefinitions(resolveRoot, services)]) {
+  for (const definition of [...canvasToolDefinitions(resolveRoot), ...dataToolDefinitions(resolveRoot), ...traceToolDefinitions(resolveRoot, services), ...referenceToolDefinitions(resolveRoot, services), ...recipeToolDefinitions(resolveRoot)]) {
     ctx.tools.register({
       name: definition.name,
       description: definition.description,
@@ -75,6 +78,12 @@ export function apply (ctx, config = {}) {
   ctx.on?.('tools/result', (exec, result) => {
     try { captureExecution(resolveRoot(), exec, result) }
     catch (error) { ctx.logger?.warn?.(`[data-canvas-dsh] execution evidence unavailable: ${error.code || 'WRITE_ERROR'}`) }
+    // Recipe capture is queued and never awaited: an evidence failure must not
+    // change the observed tool result or delay the host's result dispatch.
+    try { queueRecipeCapture(resolveRoot(), exec, result, ctx.logger) }
+    catch (error) { ctx.logger?.warn?.(`[data-canvas-dsh] recipe capture unavailable: ${error?.code || 'WRITE_ERROR'}`) }
+    try { observeReplayToolResult(resolveRoot(), exec, result) }
+    catch (error) { ctx.logger?.warn?.(`[data-canvas-dsh] replay observation unavailable: ${error?.code || 'WRITE_ERROR'}`) }
   })
 
   // One short instruction, only about the reference markers a user message can

@@ -250,7 +250,7 @@ test('capabilities identify the loaded host code without creating storage', asyn
   await withApi(async ({ handler, store }) => {
     const res = await request(handler, 'GET', `${PREFIX}/capabilities`)
     assert.equal(res.statusCode, 200)
-    assert.deepEqual(res.json(), { api_version: 1, plugin_version: PACKAGE_VERSION, trace_api: 1, followup_api: 1, reference_api: 1, changelog_api: 1, storage_api: 1, workspace_backup_api: 1, database_api: 1, sql_query_api: 1, create_example: true, local_assets: 1, datasource_api: true, datasource_resources: ['datasources', 'results'], datasource_types: ['csv', 'tsv', 'xlsx', 'parquet', 'postgres', 'mysql'] })
+    assert.deepEqual(res.json(), { api_version: 1, plugin_version: PACKAGE_VERSION, trace_api: 1, followup_api: 1, reference_api: 1, recipe_api: 1, recipe_replay_api: 1, changelog_api: 1, storage_api: 1, workspace_backup_api: 1, database_api: 1, sql_query_api: 1, create_example: true, local_assets: 1, datasource_api: true, datasource_resources: ['datasources', 'results'], datasource_types: ['csv', 'tsv', 'xlsx', 'parquet', 'postgres', 'mysql'] })
     assert.equal(res.headers['x-xcharts-canvas-version'], PACKAGE_VERSION)
     assert.deepEqual(store.listCanvases(), [])
   })
