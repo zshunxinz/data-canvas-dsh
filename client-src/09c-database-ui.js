@@ -68,7 +68,7 @@
       borderRadius: RADIUS.sm, fontSize: '12px', fontWeight: 'normal', outline: 'none',
     }
 
-    function AddSourceDialog ({ t, onClose, onSaved, onToast }) {
+    function AddSourceDialog ({ t, onClose, onSaved }) {
       const [tab, setTab] = useState('file')
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
@@ -96,7 +96,6 @@
           setError(importError.message)
           setFailedFile(file)
           setOptionsOpen(true)
-          onToast?.('导入失败：' + importError.message, 'alert')
         } finally { setBusy(false) }
       }
       const drop = event => {

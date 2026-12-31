@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 
-function fixture ({ insert = () => true, ackFail = false } = {}) {
+function fixture ({ insert = () => true, ackFail = false, onCancel } = {}) {
   const calls = [], navigations = [], inserted = []
   const context = vm.createContext({ console, Promise, Date, Set, JSON, Error, crypto: { randomUUID: () => 'request-unique' },
     getCapabilities: async () => ({ followup_api: 1 }),
@@ -15,7 +15,7 @@ function fixture ({ insert = () => true, ackFail = false } = {}) {
     },
   })
   vm.runInContext(`${readFileSync(new URL('../client-src/06c-followup-ui.js', import.meta.url), 'utf8')}\nglobalThis.factory = createFollowupBroker`, context)
-  const broker = context.factory(id => navigations.push(id))
+  const broker = context.factory(id => navigations.push(id), onCancel ? { onCancel } : undefined)
   const input = { draft: '保留草稿', draftRev: 7, phase: 'plain', occurrences: [] }
   const actions = { insertText: (text, span) => { inserted.push({ text, span }); return insert() } }
   return { broker, calls, navigations, inserted, input, actions }
@@ -81,4 +81,22 @@ test('no known session requires selection and cancelled requests never enter lat
   f.broker.deliver('session', f.input, f.actions)
   assert.equal(f.inserted.length, 0)
   assert.equal(await promise, '已取消追问')
+})
+
+test('user cancellation is a typed info event and disposal stays silent', async () => {
+  let cancelled = 0
+  const f = fixture({ onCancel: () => { cancelled++ } })
+  const promise = f.broker.ask(target).catch(error => error)
+  f.broker.cancel()
+  const error = await promise
+  assert.equal(error.code, 'FOLLOWUP_CANCELLED')
+  assert.equal(error.message, '已取消追问')
+  assert.equal(cancelled, 1)
+
+  let disposed = 0
+  const g = fixture({ onCancel: () => { disposed++ } })
+  const pending = g.broker.ask(target).catch(() => {})
+  g.broker.dispose()
+  assert.equal(disposed, 0, 'unloading the plugin is not a user cancellation')
+  await pending
 })

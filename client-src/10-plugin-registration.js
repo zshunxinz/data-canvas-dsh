@@ -115,13 +115,17 @@
           if (!workspace?.openSession) throw new Error('当前宿主暂不支持会话导航')
           workspace.openSession(id)
         }
-        const broker = createFollowupBroker(id => openSession(id))
+        const broker = createFollowupBroker(id => openSession(id), {
+          onCancel: () => notifyUser('已取消追问', { tone: 'info', duration: NOTIFICATION_TTL_MS }),
+        })
         const askCard = (input, sessionId) => broker.ask(input, sessionId)
         const askReference = input => broker.ask(input)
         const actions = { onOpenCanvas: openCanvas, onOpenDatasource: openDatasource, onOpenSession: openSession, onAsk: askCard, onAskReference: askReference }
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({ name: 'conversation.input.dock', id: 'xcharts-followup', order: 30 }, props => h(FollowupDock, { ...props, broker })))
-        ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'xcharts-followup-status', order: 30 }, props => h(FollowupOverlay, { ...props, broker })))
-        ctx.effect?.(() => () => broker.dispose(), 'xcharts: followup lifecycle')
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'xcharts-followup-status', order: 30 }, props => h(Fragment, null,
+          h(FollowupOverlay, { ...props, broker }),
+          h(NotificationHost))))
+        ctx.effect?.(() => () => { broker.dispose(); clearNotifications() }, 'xcharts: followup and notification lifecycle')
 
         // Typing `@` in the composer lists datasources and inserts the same
         // versioned marker the button writes. Optional service: older hosts just
@@ -232,4 +236,4 @@
     exports.apply = plugin.apply
     // Test surface: the pure helpers behind the card renderers. Exporting them
     // keeps the render stand-in honest (it tests the real code, not a copy).
-    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine, parseDatabaseUrl }
+    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine, parseDatabaseUrl, NotificationHost, notifyUser, notifySuccess, notifyFailure, dismissNotification, clearNotifications, NOTIFICATION_TTL_MS, CHART_STYLE_IDS, chartTierFor, applyChartPresentation, TABLE_STYLE_IDS, tablePresentationSettings, LAYOUT_PRESET_IDS, layoutPreset }

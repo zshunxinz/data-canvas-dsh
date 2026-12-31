@@ -20,28 +20,26 @@
     function BackupSection ({ t = key => key, onImported }) {
       const inputRef = useRef(null)
       const [busy, setBusy] = useState(false)
-      const [notice, setNotice] = useState('')
-      const [error, setError] = useState('')
       const [confirm, setConfirm] = useState(null)
       const exportBackup = async () => {
         if (busy) return
-        setBusy(true); setError(''); setNotice('')
+        setBusy(true)
         try {
           const bundle = await getWorkspaceBackup()
           downloadWorkspaceBackup(bundle)
-          setNotice(`${t('settings.backupExported')} · ${bundle.canvas_count ?? 0} ${t('settings.backupCanvases')} · ${bundle.template_count ?? 0} ${t('settings.backupTemplates')}`)
-        } catch (exportError) { setError(`${t('settings.backupExportFailed')}：${exportError.message}`) } finally { setBusy(false) }
+          notifySuccess(`${t('settings.backupExported')} · ${bundle.canvas_count ?? 0} ${t('settings.backupCanvases')} · ${bundle.template_count ?? 0} ${t('settings.backupTemplates')}`)
+        } catch (exportError) { notifyFailure(`${t('settings.backupExportFailed')}：${exportError.message}`) } finally { setBusy(false) }
       }
       const runImport = async file => {
-        setBusy(true); setError(''); setNotice('')
+        setBusy(true)
         try {
           if (file.size > 8 * 1024 * 1024) throw new Error(t('settings.backupTooLarge'))
           const bundle = JSON.parse(await file.text())
           const result = await importWorkspaceBackup(bundle)
           const imported = result.imported.length + result.imported_templates.length
-          setNotice(`${t('settings.backupImported')} · ${result.imported.length} ${t('settings.backupCanvases')} · ${result.imported_templates.length} ${t('settings.backupTemplates')}${result.failed.length ? ` · ${result.failed.length} ${t('settings.backupSkipped')}` : ''}`)
+          notifySuccess(`${t('settings.backupImported')} · ${result.imported.length} ${t('settings.backupCanvases')} · ${result.imported_templates.length} ${t('settings.backupTemplates')}${result.failed.length ? ` · ${result.failed.length} ${t('settings.backupSkipped')}` : ''}`)
           if (imported && typeof onImported === 'function') await onImported()
-        } catch (importError) { setError(`${t('settings.backupImportFailed')}：${importError.message}`) } finally { setBusy(false) }
+        } catch (importError) { notifyFailure(`${t('settings.backupImportFailed')}：${importError.message}`) } finally { setBusy(false) }
       }
       const pickImport = () => inputRef.current?.click?.()
       const onFile = event => {
@@ -69,8 +67,6 @@
         }),
         h(SettingsRow, { label: t('settings.backupScope'), hint: t('settings.backupNote') }),
         busy ? h(StatusLine, { children: [t('settings.backupWorking')] }) : null,
-        error ? h(StatusLine, { tone: 'alert' }, error) : null,
-        notice ? h(StatusLine, { 'data-xc-backup-notice': true }, notice) : null,
         confirm
           ? h(ConfirmDialog, {
             title: t('settings.backupImport'), tone: 'normal', confirmLabel: t('settings.backupImport'), cancelLabel: t('settings.cancel'),

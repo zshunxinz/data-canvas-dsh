@@ -156,7 +156,7 @@ test('every hook the bundle calls is destructured from React', () => {
     if (local.has(hook)) continue
     assert.ok(available.has(hook), `${hook}() is called but not destructured from React`)
   }
-  // Local hooks: changelog fetch, tool-card result, and the reusable toast stack.
+  // Local hooks: changelog fetch, tool-card result, and notification subscription.
   assert.ok((CLIENT.match(/function use[A-Z]/g) || []).length <= 3, 'keep local hooks rare and named')
 })
 
@@ -884,9 +884,19 @@ test('confirmation and naming are the only modals, and danger never wears the br
   assert.match(CLIENT, /'data-xc-confirm-ok': true/)
   assert.match(CLIENT, /'data-xc-prompt-input': true/)
   assert.match(CLIENT, /state-error-primary, #d9534f/, 'a danger confirm is filled with the error token')
-  // Undoable removals report through the status strip instead of asking.
+  // Undoable removals report through a temporary notice instead of asking.
   assert.match(CLIENT, /'data-xc-notice': true/)
   assert.match(CLIENT, /'canvas\.deletedCards': '已删除 \{n\} 张卡片 · Ctrl\+Z 撤销'/)
+})
+
+test('operation feedback uses one notification surface with typed lifetimes', () => {
+  assert.match(CLIENT, /const NOTIFICATION_TTL_MS = 5000/)
+  assert.match(CLIENT, /'data-xc-notifications': true/)
+  assert.match(CLIENT, /'data-xc-notification-persistent': item\.persistent \? 'true' : 'false'/)
+  assert.match(CLIENT, /'data-xc-notification-close': item\.id/)
+  assert.match(CLIENT, /const notifySuccess = /)
+  assert.match(CLIENT, /const notifyFailure = /)
+  assert.doesNotMatch(CLIENT, /data-xc-toasts|data-xc-toast-close|pushToast|useToastStack/, 'the old per-page toast stack must not survive')
 })
 
 test('the menus are grouped, icon-consistent, honest about shortcuts and scrollable', () => {
@@ -901,7 +911,8 @@ test('the menus are grouped, icon-consistent, honest about shortcuts and scrolla
   // Icon semantics: one glyph per meaning. HTML no longer competes with the
   // layout/template icon in the toolbar — exports are text buttons in settings.
   assert.doesNotMatch(CLIENT, /id: 'export-html'/)
-  assert.match(CLIENT, /id: 'templates-menu'[\s\S]{0,160}iconName: 'layout'/)
+  assert.match(CLIENT, /id: 'quick-layout-menu'[\s\S]{0,160}iconName: 'layout'/)
+  assert.match(CLIENT, /id: 'templates-menu'[\s\S]{0,160}iconName: 'archive'/)
   // A menu that outgrows the window scrolls instead of leaving it.
   assert.match(CLIENT, /maxHeight: pos\.maxHeight, overflowY: 'auto'/)
   assert.match(CLIENT, /function placePopupAt/)

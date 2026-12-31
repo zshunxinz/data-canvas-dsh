@@ -961,6 +961,56 @@ test('backups round-trip five card types and preferences without old IDs or data
   })
 })
 
+test('chart presentation style is optional, validated and travels with copies and backups', () => {
+  withStore(store => {
+    const source = store.createCanvas({
+      name: '样式',
+      cards: [{ type: 'chart', title: '趋势', chart_style: 'concise', layout: { x: 0, y: 0, w: 32, h: 12 },
+        dataset: '手工表', query: '固定输入',
+        echarts_option: { series: [{ type: 'line', data: [1, 2, 3] }] } }],
+    })
+    const card = source.cards[0]
+    assert.equal(card.chart_style, 'concise')
+    assert.throws(() => store.updateCard(source.id, card.id, { chart_style: 'loud' }), { code: 'INVALID_CHART_STYLE' })
+    const updated = store.updateCard(source.id, card.id, { chart_style: 'presentation' })
+    assert.equal(updated.cards[0].chart_style, 'presentation')
+
+    const target = store.createCanvas({ name: '目标' })
+    store.copyCardToCanvas(source.id, card.id, target.id, { removeFromSource: false })
+    assert.equal(store.getCanvas(target.id).cards[0].chart_style, 'presentation')
+
+    const backup = store.exportCanvasBackup(source.id)
+    assert.equal(backup.canvas.cards[0].chart_style, 'presentation')
+    const imported = store.importCanvasBackup(backup)
+    assert.equal(imported.cards[0].chart_style, 'presentation')
+  })
+})
+
+test('table presentation style is optional, validated and travels with copies and backups', () => {
+  withStore(store => {
+    const source = store.createCanvas({
+      name: '表格样式',
+      cards: [{ type: 'table', title: '明细', table_style: 'striped', layout: { x: 0, y: 0, w: 32, h: 12 },
+        dataset: '手工表', query: '固定输入',
+        table_data: { columns: ['区域', '值'], rows: [['华东', 1], ['华南', 2]] } }],
+    })
+    const card = source.cards[0]
+    assert.equal(card.table_style, 'striped')
+    assert.throws(() => store.updateCard(source.id, card.id, { table_style: 'loud' }), { code: 'INVALID_TABLE_STYLE' })
+    const updated = store.updateCard(source.id, card.id, { table_style: 'bold' })
+    assert.equal(updated.cards[0].table_style, 'bold')
+
+    const target = store.createCanvas({ name: '目标' })
+    store.copyCardToCanvas(source.id, card.id, target.id, { removeFromSource: false })
+    assert.equal(store.getCanvas(target.id).cards[0].table_style, 'bold')
+
+    const backup = store.exportCanvasBackup(source.id)
+    assert.equal(backup.canvas.cards[0].table_style, 'bold')
+    const imported = store.importCanvasBackup(backup)
+    assert.equal(imported.cards[0].table_style, 'bold')
+  })
+})
+
 test('portable backup import relinks legacy data cards without provenance', () => {
   withStore(store => {
     const backup = {

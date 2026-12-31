@@ -176,13 +176,16 @@
       const title = card?.title || result?.title || '未命名卡片'
       const tall = complete && (type === 'chart' || type === 'table')
       const pending = phase === 'result' && result?.status === 'pending_confirmation'
-      const [actionError, setActionError] = useState('')
       const [traceOpen, setTraceOpen] = useState(false)
       const callArgs = readToolArgs(block) || {}
       const canvasId = result?.canvas_id || callArgs.canvas_id
       const cardId = result?.card_id || callArgs.card_id
       const sourceId = written.card?.binding?.source_id
-      const act = action => () => { setActionError(''); Promise.resolve().then(action).catch(error => setActionError(error.message)) }
+      const act = action => () => {
+        Promise.resolve().then(action).catch(error => {
+          if (!isFollowupCancelled(error)) notifyFailure(error.message)
+        })
+      }
       const ask = () => onAsk({ canvas_id: canvasId, card_id: cardId, version_id: result?.version_id || written.card?.data_version_id, title }, sessionId)
 
       return h('div', {
@@ -226,7 +229,6 @@
         sourceId && onOpenDatasource ? h('button', { type: 'button', style: S.btn, onClick: act(() => onOpenDatasource(sourceId)) }, '数据源') : null,
         cardId ? h('button', { type: 'button', style: S.btn, onClick: () => setTraceOpen(true) }, '溯源') : null,
         cardId && onAsk && !pending ? h('button', { type: 'button', style: S.btn, onClick: act(ask) }, '追问') : null) : null,
-      actionError ? h('div', { role: 'alert', style: S.errorBox }, actionError) : null,
       traceOpen ? h(TraceDialog, { canvasId, cardId, versionId: result?.version_id, t,
         onClose: () => setTraceOpen(false), onOpenCanvas, onOpenDatasource, onOpenSession,
         onAsk: onAsk ? input => onAsk(input, sessionId).then(() => setTraceOpen(false)) : undefined }) : null,

@@ -655,6 +655,39 @@ test('PATCH a card renames it and leaves other fields alone', async () => {
   })
 })
 
+test('PATCH a card stores a chart presentation preset and rejects unknown ones', async () => {
+  await withApi(async ({ handler, store }) => {
+    const { canvasId, card, revision } = await seedCard(handler, store)
+    const path = `${PREFIX}/canvases/${canvasId}/cards/${card.id}`
+    const styled = await request(handler, 'PATCH', path, { chart_style: 'bold', expected_revision: revision })
+    assert.equal(styled.statusCode, 200)
+    assert.equal(styled.json().card.chart_style, 'bold')
+    assert.equal(store.getCanvas(canvasId).cards[0].data_version_id, card.data_version_id)
+
+    const invalid = await request(handler, 'PATCH', path, { chart_style: 'loud', expected_revision: styled.json().revision })
+    assert.equal(invalid.statusCode, 400)
+    assert.equal(invalid.json().code, 'INVALID_CHART_STYLE')
+  })
+})
+
+test('PATCH a card stores a table presentation preset and rejects unknown ones', async () => {
+  await withApi(async ({ handler, store }) => {
+    const created = (await request(handler, 'POST', `${PREFIX}/canvases`, { name: 'table style' })).json()
+    const canvas = addTestCard(store, created.canvas_id, {
+      type: 'table', title: '明细', dataset: 'a.csv', query: 'SELECT 1',
+      table_data: { columns: ['区域', '值'], rows: [['华东', 1]] },
+    })
+    const card = canvas.cards[0]
+    const path = `${PREFIX}/canvases/${created.canvas_id}/cards/${card.id}`
+    const styled = await request(handler, 'PATCH', path, { table_style: 'striped', expected_revision: canvas.revision })
+    assert.equal(styled.statusCode, 200)
+    assert.equal(styled.json().card.table_style, 'striped')
+    const invalid = await request(handler, 'PATCH', path, { table_style: 'loud', expected_revision: styled.json().revision })
+    assert.equal(invalid.statusCode, 400)
+    assert.equal(invalid.json().code, 'INVALID_TABLE_STYLE')
+  })
+})
+
 test('PATCH a card updates source fields without clearing omitted provenance', async () => {
   await withApi(async ({ handler, store }) => {
     const { canvasId, card, revision } = await seedCard(handler, store)

@@ -275,7 +275,7 @@
         position: 'absolute',
         border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.20))',
         borderRadius: RADIUS.md,
-        padding: '6px 8px',
+        padding: '4px 6px',
         // Visible, not hidden: an in-card dropdown is positioned against this
         // card (its own `backdrop-filter` makes the card a containing block for
         // fixed/absolute descendants), and `overflow: hidden` would clip the
@@ -285,7 +285,7 @@
         background: SURFACE.card,
         backdropFilter: 'var(--dsw-menu-backdrop-filter, blur(12px))',
         color: 'var(--dsw-alias-label-primary, inherit)',
-        display: 'flex', flexDirection: 'column', gap: '4px',
+        display: 'flex', flexDirection: 'column', gap: '2px',
         boxSizing: 'border-box',
         transition: 'box-shadow var(--ds-transition-duration-fast, 120ms), border-color var(--ds-transition-duration-fast, 120ms), background var(--ds-transition-duration-fast, 120ms)',
       },
@@ -477,6 +477,8 @@
       circle: 'M8 12.4a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8z',
       open: 'M9.2 3h3.8v3.8M13 3 7.6 8.4M11.4 9.6V13H3V4.6h3.4',
       check: 'M3.4 8.4 6.4 11.4 12.6 5',
+      info: 'M8 12.4a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zM8 7.2v3.2M8 4.9h.01',
+      warning: 'M8 2.8 13.4 12.6H2.6L8 2.8zM8 6.4v3.1M8 11.1h.01',
     }
 
     function ToolIcon ({ name, size = 16 }) {

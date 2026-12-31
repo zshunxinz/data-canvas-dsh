@@ -172,7 +172,9 @@ export function renderToString (node, depth = 0, path = 'root') {
     rerenderDepth = 0
     renderedElements.length = 0
   }
-  if (depth > 40) return '<max depth>'
+  // The real page nests cards inside several layout/kit layers; keep enough
+  // room to reach the Select options at the bottom of a table card.
+  if (depth > 80) return '<max depth>'
   if (node === null || node === undefined || node === false || node === true) return ''
   if (typeof node === 'string' || typeof node === 'number') return String(node)
   if (Array.isArray(node)) return node.map((child, i) => renderToString(child, depth + 1, `${path}/${child?.props?.key ?? i}`)).join('')

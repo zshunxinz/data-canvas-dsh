@@ -21,6 +21,10 @@ test('data changes append immutable versions; names, colours and layout do not',
   const v1 = canvas.cards[0].data_version_id
   const renamed = store.updateCard(canvas.id, id, { title: '新标题', color: 'red', layout: { x: 1 } })
   assert.equal(renamed.cards[0].data_version_id, v1)
+  const styled = store.updateCard(canvas.id, id, { chart_style: 'presentation' })
+  assert.equal(styled.cards[0].chart_style, 'presentation')
+  assert.equal(styled.cards[0].data_version_id, v1, 'chart style is presentation, not a data change')
+  assert.ok(resolveVersion(styled, id).events.some(event => event.kind === 'presentation'))
   const option = structuredClone(card.echarts_option); option.series[0].data[0] = 11
   const updated = store.updateCard(canvas.id, id, { echarts_option: option })
   assert.notEqual(updated.cards[0].data_version_id, v1)
@@ -28,6 +32,20 @@ test('data changes append immutable versions; names, colours and layout do not',
   const old = resolveVersion(updated, id, v1)
   assert.equal(old.versions.length, 2)
   assert.equal(old.version.card.title, '销量')
+}))
+
+test('table presentation style does not create a new data version', () => fixture(store => {
+  const table = {
+    type: 'table', title: '明细', dataset: '手工表', query: '固定输入',
+    table_data: { columns: ['区域', '值'], rows: [['华东', 1], ['华南', 2]] },
+  }
+  const canvas = store.createCanvas({ name: '表格样式版本', cards: [table] })
+  const id = canvas.cards[0].id
+  const v1 = canvas.cards[0].data_version_id
+  const styled = store.updateCard(canvas.id, id, { table_style: 'striped' })
+  assert.equal(styled.cards[0].table_style, 'striped')
+  assert.equal(styled.cards[0].data_version_id, v1)
+  assert.ok(resolveVersion(styled, id).events.some(event => event.kind === 'presentation'))
 }))
 
 test('undo and redo restore original data pointers without destroying their evidence', () => fixture(store => {

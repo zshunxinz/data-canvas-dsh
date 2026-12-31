@@ -28,7 +28,7 @@ node --test tests/store.test.js tests/routes.test.js
 `client-src/` 下的文件按**文件名顺序**拼接成一个浏览器 bundle（`client.js`），它们共享同一作用域：
 
 - `00-entry.js` 定义 `__ModuleLoader__` 注册入口；
-- `04-styles-icons.js` / `04b-ui-kit.js`：样式 token 与通用组件（Dialog、Select、IconButton、ToastStack、PanelPopover…）；
+- `04-styles-icons.js` / `04b-ui-kit.js`：样式 token 与通用组件（Dialog、Select、IconButton、NotificationHost、PanelPopover…）；
 - `09*`：数据源工作区与表格；
 - `10-plugin-registration.js`：注册插槽、侧边栏入口、@ 触发器；
 - `99-exit.js` 结束注册。

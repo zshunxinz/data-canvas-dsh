@@ -67,44 +67,141 @@
       }, ...children, ...(actions || []))
     }
 
-    /** 浮动消息：不占用布局高度，可关闭；error 常驻，info 自动消失。 */
-    function ToastStack ({ items = [], onDismiss }) {
+    // ── Notifications ───────────────────────────────────────────────────────
+    //
+    // One store for operation feedback across both workspaces, settings and the
+    // shell overlay. Success / info are temporary and leave after five seconds;
+    // errors and warnings stay until the user closes them. Contextual progress
+    // and form validation remain inline, where the user is already looking.
+    const NOTIFICATION_TTL_MS = 5000
+    const NOTIFICATION_TONES = {
+      info: { icon: 'info', color: 'var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary, #3b82f6))', role: 'status', live: 'polite' },
+      success: { icon: 'check', color: 'var(--dsw-alias-state-success-primary, #16a34a)', role: 'status', live: 'polite' },
+      warning: { icon: 'warning', color: 'var(--dsw-alias-state-warn-label, #d97706)', role: 'status', live: 'polite' },
+      error: { icon: 'warning', color: 'var(--dsw-alias-state-error-primary, #dc2626)', role: 'alert', live: 'assertive' },
+    }
+    let notificationSeq = 0
+    let notificationItems = []
+    const notificationListeners = new Set()
+    const notificationTimers = new Map()
+
+    function publishNotifications () {
+      for (const listener of [...notificationListeners]) listener(notificationItems)
+    }
+    function clearNotificationTimer (id) {
+      const timer = notificationTimers.get(id)
+      if (timer === undefined) return
+      notificationTimers.delete(id)
+      if (typeof clearTimeout === 'function') clearTimeout(timer)
+    }
+    function dismissNotification (id) {
+      if (!notificationItems.some(item => item.id === id)) return
+      clearNotificationTimer(id)
+      notificationItems = notificationItems.filter(item => item.id !== id)
+      publishNotifications()
+    }
+    function clearNotifications () {
+      for (const timer of notificationTimers.values()) {
+        if (typeof clearTimeout === 'function') clearTimeout(timer)
+      }
+      notificationTimers.clear()
+      notificationItems = []
+      publishNotifications()
+    }
+    function scheduleNotificationDismiss (id, duration) {
+      clearNotificationTimer(id)
+      if (typeof setTimeout !== 'function') return
+      const timer = setTimeout(() => {
+        notificationTimers.delete(id)
+        dismissNotification(id)
+      }, Number.isFinite(duration) && duration > 0 ? duration : NOTIFICATION_TTL_MS)
+      notificationTimers.set(id, timer)
+    }
+    /**
+     * Show one operation result. `persistent` overrides the type default.
+     * Repeating the same message refreshes a temporary one instead of stacking
+     * duplicates, and keeps a persistent one visible for manual dismissal.
+     */
+    function notifyUser (text, { tone = 'info', persistent, duration = NOTIFICATION_TTL_MS, key, data, actions } = {}) {
+      const message = typeof text === 'string' ? text.trim() : ''
+      if (!message) return null
+      const safeTone = Object.prototype.hasOwnProperty.call(NOTIFICATION_TONES, tone) ? tone : 'info'
+      const stays = typeof persistent === 'boolean' ? persistent : (safeTone === 'error' || safeTone === 'warning')
+      const dedupeKey = key || `${safeTone}\n${stays ? 'persistent' : 'temporary'}\n${message}`
+      const existing = notificationItems.find(item => item.key === dedupeKey)
+      if (existing) {
+        if (!stays) scheduleNotificationDismiss(existing.id, duration)
+        return existing.id
+      }
+      const id = `xc-notification-${++notificationSeq}`
+      notificationItems = [...notificationItems, { id, key: dedupeKey, text: message, tone: safeTone, persistent: stays, data: data || {}, actions: actions || null }]
+      publishNotifications()
+      if (!stays) scheduleNotificationDismiss(id, duration)
+      return id
+    }
+    const notifySuccess = (text, options = {}) => notifyUser(text, {
+      tone: 'success',
+      ...options,
+      data: { 'data-xc-notice': true, ...(options.data || {}) },
+    })
+    const notifyFailure = (text, options = {}) => notifyUser(text, {
+      tone: 'error', persistent: true,
+      ...options,
+      data: { 'data-xc-error': true, ...(options.data || {}) },
+    })
+    function useNotificationItems () {
+      const [items, setItems] = useState(notificationItems)
+      useEffect(() => {
+        const listener = next => setItems(next)
+        notificationListeners.add(listener)
+        listener(notificationItems)
+        return () => notificationListeners.delete(listener)
+      }, [])
+      return items
+    }
+    /** The single fixed notification surface; mounted once in shell.overlay. */
+    function NotificationHost () {
+      const items = useNotificationItems()
       if (!items.length) return null
       return h('div', {
-        'data-xc-toasts': true,
-        style: { position: 'fixed', right: '16px', bottom: '72px', zIndex: 1500, display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: 'min(440px, 92vw)' },
-      }, ...items.map(item => h('div', {
-        key: item.id,
-        role: item.tone === 'alert' ? 'alert' : 'status',
-        'aria-live': item.tone === 'alert' ? 'assertive' : 'polite',
-        ...(item.data || {}),
+        'data-xc-notifications': true,
+        role: 'region', 'aria-label': '通知',
         style: {
-          display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '8px 10px', borderRadius: RADIUS.md,
-          background: 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #fff))', color: 'inherit',
-          border: '1px solid ' + (item.tone === 'alert' ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-border-l1, rgba(127,127,127,.3))'),
-          boxShadow: 'var(--dsw-elevation-panel, 0 10px 30px rgba(0,0,0,.28))', fontSize: 12, lineHeight: 1.5,
+          position: 'fixed', right: '16px', bottom: '72px', zIndex: 1500,
+          display: 'flex', flexDirection: 'column', gap: '8px',
+          width: 'min(440px, 92vw)', pointerEvents: 'none',
         },
-      },
-      h('span', { style: { flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' } }, item.text),
-      item.actions || null,
-      h('button', {
-        type: 'button', 'aria-label': '关闭消息', 'data-xc-toast-close': true,
-        style: { ...S.btn, height: '20px', padding: '0 6px', flex: '0 0 auto', fontSize: 12 },
-        onClick: () => onDismiss?.(item.id),
-      }, '×'))))
-    }
-
-    /** 一行代码接入浮动消息：页面只关心 push，渲染交给 renderToasts。 */
-    function useToastStack () {
-      const [toasts, setToasts] = useState([])
-      const pushToast = (text, tone = 'info', data = {}, actions = null) => {
-        if (!text) return
-        const id = Math.random().toString(36).slice(2)
-        setToasts(current => current.some(item => item.text === text) ? current : [...current, { id, text, tone, data, actions }])
-        if (tone !== 'alert' && typeof setTimeout === 'function') setTimeout(() => setToasts(current => current.filter(item => item.id !== id)), 4000)
-      }
-      const dismissToast = id => setToasts(current => current.filter(item => item.id !== id))
-      return { toasts, pushToast, dismissToast, renderToasts: () => h(ToastStack, { items: toasts, onDismiss: dismissToast }) }
+      }, ...items.map(item => {
+        const tone = NOTIFICATION_TONES[item.tone] || NOTIFICATION_TONES.info
+        return h('div', {
+          key: item.id,
+          role: tone.role,
+          'aria-live': tone.live,
+          'aria-atomic': 'true',
+          'data-xc-notification': item.id,
+          'data-xc-notification-tone': item.tone,
+          'data-xc-notification-persistent': item.persistent ? 'true' : 'false',
+          ...(item.data || {}),
+          style: {
+            display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 12px',
+            borderRadius: RADIUS.md, pointerEvents: 'auto',
+            background: 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #fff))', color: 'inherit',
+            border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.32))',
+            borderLeft: '3px solid ' + tone.color,
+            boxShadow: 'var(--dsw-elevation-panel, 0 10px 30px rgba(0,0,0,.28))',
+            fontSize: 12, lineHeight: 1.5,
+          },
+        },
+        h('span', { 'aria-hidden': 'true', style: { flex: '0 0 auto', display: 'inline-flex', marginTop: 1, color: tone.color } },
+          h(ToolIcon, { name: tone.icon, size: 16 })),
+        h('span', { style: { flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' } }, item.text),
+        item.actions || null,
+        h('button', {
+          type: 'button', 'aria-label': '关闭通知', 'data-xc-notification-close': item.id,
+          style: { ...S.btn, height: '22px', width: '22px', padding: 0, flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
+          onClick: () => dismissNotification(item.id),
+        }, h(ToolIcon, { name: 'close', size: 12 })))
+      }))
     }
 
     /** 表格/面板上的浮层容器：统一边框、阴影、圆角与定位。 */
@@ -145,6 +242,15 @@
       .xc-ui [data-xc-list-row-main]:focus-visible,.xc-ui [data-xc-list-row-input]:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:-2px}
       .xc-ui [data-xc-list-scroll]{scrollbar-width:thin}
       .xc-ui .xc-ui-link:hover:not(:disabled){text-decoration:underline}
+      .xc-ui .xc-md>:first-child{margin-top:0}
+      .xc-ui .xc-md>:last-child{margin-bottom:0}
+      .xc-ui .xc-md p{margin:0 0 6px}
+      .xc-ui .xc-md h1{font-size:18px;line-height:1.3;margin:0 0 8px}
+      .xc-ui .xc-md h2{font-size:15px;line-height:1.35;margin:8px 0 4px}
+      .xc-ui .xc-md h3{font-size:13px;line-height:1.35;margin:6px 0 3px}
+      .xc-ui .xc-md ul,.xc-ui .xc-md ol{margin:0 0 6px;padding-left:18px}
+      .xc-ui .xc-md li{margin:2px 0}
+      .xc-ui .xc-md code{font-size:11px}
       @media(max-width:640px){
         .xc-ui [data-xc-split]{flex-direction:column}
         .xc-ui [data-xc-side-list]{width:auto!important;flex:0 0 auto!important;border-right:none;border-bottom:1px solid var(--dsw-alias-border-l1);max-height:45%}
@@ -577,4 +683,3 @@
           }))
           : null)
     }
-

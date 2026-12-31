@@ -36,7 +36,7 @@
       }, h('span', { style: { width: '18px', height: '18px', borderRadius: '50%', background: 'var(--dsw-alias-bg-base, #fff)', boxShadow: '0 1px 2px rgba(0,0,0,.25)' } }))
     }
 
-    function CanvasSettingsDialog ({ t, settings, error, saving, onChange, onResetZoom, changelog, onImported, onClose, exporting = false, onExport, onExportCanvasBackup, onImportCanvasBackup }) {
+    function CanvasSettingsDialog ({ t, settings, saving, onChange, onResetZoom, changelog, onImported, onClose, exporting = false, onExport, onExportCanvasBackup, onImportCanvasBackup }) {
       const [pane, setPane] = useState('display')
       const [changelogOpen, setChangelogOpen] = useState(false)
       const sections = [
@@ -116,7 +116,6 @@
         onClick: () => setPane(section.id),
       }, section.label))),
       h('div', { style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, overflow: 'auto', padding: '12px 18px' }, 'data-xc-settings-content': pane },
-        error ? h('div', { style: { ...S.errorBox, marginBottom: '8px' }, 'data-xc-settings-error': true }, error) : null,
         pane === 'display' ? display : pane === 'backup' ? backup : pane === 'storage' ? h('div', { 'data-xc-settings-pane': 'storage' }, h(StorageSection, { t })) : about),
       changelogOpen ? h(ChangelogDialog, { data: changelog, onClose: () => setChangelogOpen(false) }) : null))
     }

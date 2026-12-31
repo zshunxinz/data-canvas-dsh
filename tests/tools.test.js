@@ -60,6 +60,34 @@ test('canvas_add_card creates a code preview without persisting or bumping revis
   })
 })
 
+test('canvas_add_card carries a chart presentation preset into the pending preview', async () => {
+  await withTools(async ({ call, store }) => {
+    const created = await call('canvas_create', { name: '图表样式' })
+    const added = await call('canvas_add_card', {
+      canvas_id: created.canvas_id, type: 'chart', title: '趋势',
+      chart_type: 'line', chart_style: 'detail',
+      echarts_option: { series: [{ type: 'line', data: [1, 2] }] },
+    })
+    assert.equal(added.ok, true)
+    const [draft] = store.listCardDrafts()
+    assert.equal(draft.card.chart_style, 'detail')
+  })
+})
+
+test('canvas_add_card carries a table presentation preset into the pending preview', async () => {
+  await withTools(async ({ call, store }) => {
+    const created = await call('canvas_create', { name: '表格样式' })
+    const added = await call('canvas_add_card', {
+      canvas_id: created.canvas_id, type: 'table', title: '明细',
+      table_style: 'striped',
+      table_data: { columns: ['区域', '值'], rows: [['华东', 1]] },
+    })
+    assert.equal(added.ok, true)
+    const [draft] = store.listCardDrafts()
+    assert.equal(draft.card.table_style, 'striped')
+  })
+})
+
 test('canvas_add_card requires data provenance or an explicit manual marker', async () => {
   await withTools(async ({ tools, call, store }) => {
     const created = await call('canvas_create', { name: '来源校验' })

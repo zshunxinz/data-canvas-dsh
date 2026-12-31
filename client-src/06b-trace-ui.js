@@ -29,9 +29,12 @@
       const copyTimer = useRef(null)
       const key = JSON.stringify([canvasId, cardId])
       const text = value => value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value, null, 2)
-      const fail = (area, error) => setErrors(previous => ({ ...previous,
-        [area]: String(error?.message || '操作失败，请重试').split('\n')[0].slice(0, 180),
-      }))
+      const fail = (area, error) => {
+        if (area === 'ask' && isFollowupCancelled(error)) return
+        setErrors(previous => ({ ...previous,
+          [area]: String(error?.message || '操作失败，请重试').split('\n')[0].slice(0, 180),
+        }))
+      }
       const clearError = area => setErrors(previous => ({ ...previous, [area]: null }))
 
       async function load (nextVersion) {

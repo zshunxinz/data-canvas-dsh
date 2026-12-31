@@ -3,6 +3,12 @@
   "verified": [
     {
       "dsh": "0.4.0-rc.2",
+      "plugin": "0.34.0",
+      "date": "2026-12-31",
+      "status": "verified"
+    },
+    {
+      "dsh": "0.4.0-rc.2",
       "plugin": "0.33.0",
       "date": "2026-12-30",
       "status": "verified"

@@ -173,7 +173,7 @@
           setCopiedTip('已复制 ' + list.length + ' 行')
         } catch (error) {
           const text = '复制失败：' + (error?.message || '未知原因')
-          setCopiedTip(text); onNotify?.(text, 'alert')
+          setCopiedTip(text); onNotify?.(text, { tone: 'error', persistent: true })
         } finally { if (typeof setTimeout === 'function') setTimeout(() => setCopiedTip(''), 3000) }
       }
       const exportAll = async () => {
@@ -197,7 +197,7 @@
           let copied = false
           try { await navigator.clipboard.writeText(csvOfRows(list)); copied = list.length > 0 } catch { /* ignore */ }
           const text = '导出失败：' + (error?.message || '未知原因') + (copied ? '（CSV 已复制到剪贴板）' : '')
-          setCopiedTip('导出失败'); onNotify?.(text, 'alert')
+          setCopiedTip('导出失败'); onNotify?.(text, { tone: 'error', persistent: true })
         } finally { if (typeof setTimeout === 'function') setTimeout(() => setCopiedTip(''), 3000) }
       }
 

@@ -228,12 +228,12 @@ window.__ModuleLoader__.load({
         'canvas.updated': '更新于',
         'canvas.revision': '版本',
         'canvas.emptyCards': '这个画布还没有卡片。',
-        'canvas.emptyCardsHint': '在对话里让 Agent 把分析放到这里，或从工具栏打开布局模板。',
+        'canvas.emptyCardsHint': '在对话里让 Agent 把分析放到这里，或从工具栏打开布局，用「我的模板」新建带占位的画布。',
         'canvas.searchList': '搜索画布',
         'canvas.searchEmpty': '没有匹配的画布。',
         'canvas.arrange': '一键整理',
         'canvas.layout': '布局',
-        'canvas.layoutHint': '布局工具：一键整理、布局模板',
+        'canvas.layoutHint': '布局工具：快速排版、一键整理与我的模板',
         'canvas.refresh': '重新载入画布',
         'canvas.saving': '保存中…',
         'canvas.saved': '已保存',
@@ -324,12 +324,12 @@ window.__ModuleLoader__.load({
         'canvas.updated': 'updated',
         'canvas.revision': 'rev',
         'canvas.emptyCards': 'This canvas has no cards yet.',
-        'canvas.emptyCardsHint': 'Ask the agent to put an analysis here, or open a layout template.',
+        'canvas.emptyCardsHint': 'Ask the agent to put an analysis here, or open Layout and use My templates to create a canvas with placeholders.',
         'canvas.searchList': 'Search canvases',
         'canvas.searchEmpty': 'No canvas matches.',
         'canvas.arrange': 'Tidy up',
         'canvas.layout': 'Layout',
-        'canvas.layoutHint': 'Layout tools: tidy up and templates',
+        'canvas.layoutHint': 'Layout tools: quick layouts, tidy up and my templates',
         'canvas.refresh': 'Reload canvas',
         'canvas.saving': 'Saving…',
         'canvas.saved': 'Saved',
@@ -409,9 +409,9 @@ window.__ModuleLoader__.load({
       'ds.dbType': '类型', 'ds.dbName': '名称', 'ds.dbHost': '主机', 'ds.dbPort': '端口', 'ds.dbDatabase': '数据库', 'ds.dbUser': '用户',
       'ds.dbPassword': '密码', 'ds.dbSsl': '使用 SSL', 'ds.dbTest': '测试连接', 'ds.dbTesting': '连接中…', 'ds.dbConnected': '连接成功',
       'ds.dbSave': '保存连接', 'ds.dbNote': '密码只保存在本机加密凭据里：不会出现在界面、备份、导出文件、日志或 AI 上下文中。', 'ds.dbNeedsSecret': '这份连接来自备份，需要重新填写密码。',
-      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · 最多 5,000 行 · 15s 超时 · Ctrl+Enter 执行',      'settings.backup': '备份与导出', 'settings.backupExport': '导出全部画布备份', 'settings.backupExportHint': '把全部画布与布局模板下载为一个 JSON 文件',
+      'ds.dbSecretSave': '保存密码', 'ds.dbSql': 'SQL', 'ds.dbRun': '执行', 'ds.dbRunning': '执行中…', 'ds.dbReadOnly': '只读 · 最多 5,000 行 · 15s 超时 · Ctrl+Enter 执行',      'settings.backup': '备份与导出', 'settings.backupExport': '导出全部画布备份', 'settings.backupExportHint': '把全部画布与模板下载为一个 JSON 文件',
       'settings.backupImport': '导入全部画布备份', 'settings.backupImportHint': '从备份文件新建画布与模板，不覆盖现有内容',
-      'settings.backupScope': '备份范围', 'settings.backupNote': '包含全部画布（卡片数据与来源说明）与布局模板；数据源原始表格不包含，需另行导入。',
+      'settings.backupScope': '备份范围', 'settings.backupNote': '包含全部画布（卡片数据与来源说明）与模板；数据源原始表格不包含，需另行导入。',
       'settings.backupExported': '已导出备份', 'settings.backupImported': '已导入备份', 'settings.backupExportFailed': '导出失败', 'settings.backupImportFailed': '导入失败',
       'settings.backupTooLarge': '备份文件超过 8 MiB，无法导入', 'settings.backupCanvases': '张画布', 'settings.backupTemplates': '个模板',
       'settings.backupSkipped': '条未导入', 'settings.backupWorking': '正在处理备份…', 'settings.backupImportConfirm': '导入会新建画布与模板，不覆盖现有内容。继续？',
@@ -427,10 +427,10 @@ window.__ModuleLoader__.load({
       'settings.canvasBackupImport': '导入单画布备份', 'settings.canvasBackupImportHint': '从单画布备份新建一张画布，不覆盖现有内容。',
       'settings.export': '导出', 'settings.exportHint': 'PNG 保存当前布局，超长画布会分片下载；HTML 包含全部已载入表格行，可离线查看。',      'table.loaded': '已载入行数', 'canvas.settings': '画布设置', 'canvas.settingsShort': '设置', 'canvas.snap': '拖拽辅助线与吸附',
       'table.filter': '筛选已载入数据', 'table.column': '全部列', 'table.clear': '清除筛选', 'table.csv': '导出筛选结果 CSV',
-      'canvas.templates': '布局模板', 'canvas.saveTemplate': '另存布局模板', 'canvas.templateName': '模板名称（仅保存布局，不含业务数据）',
-      'canvas.templateEmpty': '还没有模板。从当前画布另存一份布局开始。', 'canvas.templatePreview': '布局预览',
-      'canvas.templateClone': '由此模板创建画布', 'canvas.templateDelete': '删除此模板', 'canvas.templateDeleteConfirm': '删除此模板？已创建的画布不受影响。',
-      'canvas.templateNote': '模板仅包含卡片类型、占位标题、尺寸、配色和设置，不带图表/表格数据及来源。',
+      'canvas.templates': '我的模板', 'canvas.saveTemplate': '保存为模板', 'canvas.templateName': '模板名称（只保存布局结构，不含数据）',
+      'canvas.templateEmpty': '还没有模板。先把当前画布的布局结构保存为模板。', 'canvas.templatePreview': '布局预览',
+      'canvas.templateClone': '由此模板新建画布', 'canvas.templateDelete': '删除此模板', 'canvas.templateDeleteConfirm': '删除此模板？已创建的画布不受影响。',
+      'canvas.templateNote': '模板用于新建画布：只保存卡片类型、占位标题、尺寸、配色和设置，不带图表/表格数据及来源。',
       'canvas.outside': '视口外卡片', 'canvas.outsideShort': '视口外', 'canvas.previous': '上一张', 'canvas.next': '下一张',
       'canvas.wide': '超大画布（横向扩展）', 'canvas.close': '关闭', 'canvas.focus': '放大查看',
       'canvas.badges': '显示卡片类型标签',
@@ -452,6 +452,67 @@ window.__ModuleLoader__.load({
       'canvas.open': '打开',
       'canvas.rename': '重命名画布',
       'canvas.emptyHint': '点上面的「新建画布」开始，或在对话里让 Agent 生成。',
+      'canvas.chartPresentation': '图表样式',
+      'chartStyle.current': '当前',
+      'chartStyle.auto': '自动',
+      'chartStyle.autoHint': '跟随卡片大小',
+      'chartStyle.concise': '简洁',
+      'chartStyle.conciseHint': '少装饰，突出数据',
+      'chartStyle.presentation': '演示',
+      'chartStyle.presentationHint': '留白、数据标签、较大字号',
+      'chartStyle.detail': '明细',
+      'chartStyle.detailHint': '标出每个数据点',
+      'chartStyle.contrast': '对比',
+      'chartStyle.contrastHint': '强化轴线与差异',
+      'chartStyle.soft': '柔和',
+      'chartStyle.softHint': '弱化网格与坐标轴',
+      'chartStyle.bold': '强调',
+      'chartStyle.boldHint': '粗线、大符号、高对比',
+      'chartStyle.print': '打印',
+      'chartStyle.printHint': '黑白与打印更清楚',
+      'canvas.tablePresentation': '表格样式',
+      'tableStyle.current': '当前',
+      'tableStyle.auto': '默认',
+      'tableStyle.autoHint': '默认紧凑网格',
+      'tableStyle.concise': '简洁',
+      'tableStyle.conciseHint': '只保留表头分隔线',
+      'tableStyle.striped': '斑马',
+      'tableStyle.stripedHint': '隔行底色，便于横向阅读',
+      'tableStyle.comfortable': '舒适',
+      'tableStyle.comfortableHint': '更大行距与字号',
+      'tableStyle.bold': '强调',
+      'tableStyle.boldHint': '强调表头与网格',
+      'tableStyle.soft': '柔和',
+      'tableStyle.softHint': '弱化边框与表头底色',
+      'tableStyle.print': '打印',
+      'tableStyle.printHint': '高对比，适合打印',
+      'table.tools': '表格工具',
+      'table.toolsHint': '筛选、列选择和导出',
+      'table.filtered': '筛选已生效',
+      'canvas.quickLayout': '快速排版',
+      'canvas.quickLayoutNote': '重排当前画布的全部 {n} 张卡片；不改缩放与数据',
+      'canvas.quickLayoutSelection': '当前选中 {selected} 张；套用仍会重排全部 {n} 张',
+      'canvas.layoutPresets': '常用布局',
+      'canvas.layoutPresetsHint': '点击立即套用；缺少某类卡片时自动补位，可撤销',
+      'canvas.layoutPresetsEmpty': '当前画布还没有卡片。先添加卡片，或使用「我的模板」新建画布。',
+      'canvas.layoutPresetPreview': '布局预览',
+      'canvas.applyLayout': '一键套用',
+      'canvas.myTemplates': '我的模板',
+      'canvas.layoutPresetApplied': '已应用「{name}」布局',
+      'layoutPreset.overview': '总览看板',
+      'layoutPreset.overviewHint': 'KPI 顶部，图表两列，表格与结论置底',
+      'layoutPreset.split': '左图右表',
+      'layoutPreset.splitHint': '图表占主区，表格或结论在右侧',
+      'layoutPreset.kpi-band': 'KPI 顶栏',
+      'layoutPreset.kpi-bandHint': 'KPI 独占顶部，其余卡片双列',
+      'layoutPreset.grid': '两列成行',
+      'layoutPreset.gridHint': '两列成行，同行等高；末行自动铺满',
+      'layoutPreset.compare': '双列均衡',
+      'layoutPreset.compareHint': '两列等宽，按卡片高度自动均衡',
+      'layoutPreset.board': '三栏看板',
+      'layoutPreset.boardHint': '三列等宽；末行不足时自动铺满',
+      'layoutPreset.report': '纵向报告',
+      'layoutPreset.reportHint': '单列通栏，按阅读顺序排列',
     })
     Object.assign(DICT.en, {
       'ds.addSource': 'Add data source', 'ds.addSourceHint': 'Import a file or connect a database', 'ds.sourceFile': 'File', 'ds.sourceDatabase': 'Database',
@@ -460,9 +521,9 @@ window.__ModuleLoader__.load({
       'ds.dbType': 'Engine', 'ds.dbName': 'Name', 'ds.dbHost': 'Host', 'ds.dbPort': 'Port', 'ds.dbDatabase': 'Database', 'ds.dbUser': 'User',
       'ds.dbPassword': 'Password', 'ds.dbSsl': 'Use SSL', 'ds.dbTest': 'Test connection', 'ds.dbTesting': 'Connecting…', 'ds.dbConnected': 'Connected',
       'ds.dbSave': 'Save connection', 'ds.dbNote': 'The password is stored only in the local encrypted credential store: it never appears in the UI, backups, exports, logs or the model context.', 'ds.dbNeedsSecret': 'This connection came from a backup and needs its password again.',
-      'ds.dbSecretSave': 'Save password', 'ds.dbSql': 'SQL', 'ds.dbRun': 'Run', 'ds.dbRunning': 'Running…', 'ds.dbReadOnly': 'Read-only · max 5,000 rows · 15s timeout · Ctrl+Enter to run',      'settings.backup': 'Backup & export', 'settings.backupExport': 'Export all canvases', 'settings.backupExportHint': 'Download every canvas and layout template as one JSON file',
+      'ds.dbSecretSave': 'Save password', 'ds.dbSql': 'SQL', 'ds.dbRun': 'Run', 'ds.dbRunning': 'Running…', 'ds.dbReadOnly': 'Read-only · max 5,000 rows · 15s timeout · Ctrl+Enter to run',      'settings.backup': 'Backup & export', 'settings.backupExport': 'Export all canvases', 'settings.backupExportHint': 'Download every canvas and template as one JSON file',
       'settings.backupImport': 'Import all canvases', 'settings.backupImportHint': 'Create canvases and templates from a backup file; nothing is replaced',
-      'settings.backupScope': 'Scope', 'settings.backupNote': 'Includes every canvas (card data and source notes) and layout templates. Raw data-source tables are not included; import those separately.',
+      'settings.backupScope': 'Scope', 'settings.backupNote': 'Includes every canvas (card data and source notes) and templates. Raw data-source tables are not included; import those separately.',
       'settings.backupExported': 'Backup exported', 'settings.backupImported': 'Backup imported', 'settings.backupExportFailed': 'Export failed', 'settings.backupImportFailed': 'Import failed',
       'settings.backupTooLarge': 'The backup exceeds 8 MiB and cannot be imported', 'settings.backupCanvases': 'canvases', 'settings.backupTemplates': 'templates',
       'settings.backupSkipped': 'skipped', 'settings.backupWorking': 'Working on the backup…', 'settings.backupImportConfirm': 'Import creates new canvases and templates and replaces nothing. Continue?',
@@ -478,10 +539,10 @@ window.__ModuleLoader__.load({
       'settings.canvasBackupImport': 'Import a single-canvas backup', 'settings.canvasBackupImportHint': 'Create a new canvas from a single-canvas backup without replacing anything.',
       'settings.export': 'Export', 'settings.exportHint': 'PNG keeps the current layout and downloads large canvases in tiles. HTML includes all loaded table rows and opens offline.',      'table.loaded': 'Loaded rows', 'canvas.settings': 'Canvas settings', 'canvas.settingsShort': 'Settings', 'canvas.snap': 'Drag guides and snapping',
       'table.filter': 'Filter loaded data', 'table.column': 'All columns', 'table.clear': 'Clear filters', 'table.csv': 'Export filtered CSV',
-      'canvas.templates': 'Layout templates', 'canvas.saveTemplate': 'Save layout template', 'canvas.templateName': 'Template name (layout only, no business data)',
-      'canvas.templateEmpty': 'No templates. Save the current canvas layout to begin.', 'canvas.templatePreview': 'Layout preview',
-      'canvas.templateClone': 'Create canvas from template', 'canvas.templateDelete': 'Delete this template', 'canvas.templateDeleteConfirm': 'Delete this template? Existing canvases are unaffected.',
-      'canvas.templateNote': 'Templates contain types, placeholder titles, layout, palette and settings only; no chart/table payload or provenance.',
+      'canvas.templates': 'My templates', 'canvas.saveTemplate': 'Save as template', 'canvas.templateName': 'Template name (layout only, no data)',
+      'canvas.templateEmpty': 'No templates yet. Save the current canvas layout as a template.', 'canvas.templatePreview': 'Layout preview',
+      'canvas.templateClone': 'New canvas from this template', 'canvas.templateDelete': 'Delete this template', 'canvas.templateDeleteConfirm': 'Delete this template? Existing canvases are unaffected.',
+      'canvas.templateNote': 'Templates create a new canvas: they store card types, placeholder titles, layout, palette and settings only, without chart/table data or provenance.',
       'canvas.outside': 'Cards outside viewport', 'canvas.outsideShort': 'Off-screen', 'canvas.previous': 'Previous card', 'canvas.next': 'Next card',
       'canvas.wide': 'Wide canvas (horizontal expansion)', 'canvas.close': 'Close', 'canvas.focus': 'Expand card',
       'canvas.badges': 'Show card type labels',
@@ -501,6 +562,67 @@ window.__ModuleLoader__.load({
       'canvas.open': 'Open',
       'canvas.rename': 'Rename canvas',
       'canvas.emptyHint': 'Use “New canvas” above, or ask the agent in chat.',
+      'canvas.chartPresentation': 'Chart style',
+      'chartStyle.current': 'current',
+      'chartStyle.auto': 'Auto',
+      'chartStyle.autoHint': 'Follow card size',
+      'chartStyle.concise': 'Concise',
+      'chartStyle.conciseHint': 'Less chrome, more data',
+      'chartStyle.presentation': 'Presentation',
+      'chartStyle.presentationHint': 'More space, labels, larger type',
+      'chartStyle.detail': 'Detail',
+      'chartStyle.detailHint': 'Label every point',
+      'chartStyle.contrast': 'Contrast',
+      'chartStyle.contrastHint': 'Stronger axes and contrast',
+      'chartStyle.soft': 'Soft',
+      'chartStyle.softHint': 'Softer grid and axis',
+      'chartStyle.bold': 'Bold',
+      'chartStyle.boldHint': 'Thicker lines, larger symbols',
+      'chartStyle.print': 'Print',
+      'chartStyle.printHint': 'Clearer in print and grayscale',
+      'canvas.tablePresentation': 'Table style',
+      'tableStyle.current': 'current',
+      'tableStyle.auto': 'Default',
+      'tableStyle.autoHint': 'Default compact grid',
+      'tableStyle.concise': 'Concise',
+      'tableStyle.conciseHint': 'Header rule only',
+      'tableStyle.striped': 'Striped',
+      'tableStyle.stripedHint': 'Alternating row bands',
+      'tableStyle.comfortable': 'Comfortable',
+      'tableStyle.comfortableHint': 'Roomier rows and larger type',
+      'tableStyle.bold': 'Bold',
+      'tableStyle.boldHint': 'Stronger header and grid',
+      'tableStyle.soft': 'Soft',
+      'tableStyle.softHint': 'Lighter borders and header',
+      'tableStyle.print': 'Print',
+      'tableStyle.printHint': 'High contrast for print',
+      'table.tools': 'Table tools',
+      'table.toolsHint': 'Filter, choose columns, export',
+      'table.filtered': 'Filter active',
+      'canvas.quickLayout': 'Quick layouts',
+      'canvas.quickLayoutNote': 'Rearrange all {n} cards on this canvas; zoom and data are unchanged',
+      'canvas.quickLayoutSelection': '{selected} selected; applying still rearranges all {n}',
+      'canvas.layoutPresets': 'Common layouts',
+      'canvas.layoutPresetsHint': 'Applies immediately; missing card types auto-fill; undo restores it',
+      'canvas.layoutPresetsEmpty': 'This canvas has no cards yet. Add cards, or use My templates to create a canvas.',
+      'canvas.layoutPresetPreview': 'Layout preview',
+      'canvas.applyLayout': 'Apply',
+      'canvas.myTemplates': 'My templates',
+      'canvas.layoutPresetApplied': 'Applied “{name}” layout',
+      'layoutPreset.overview': 'Overview',
+      'layoutPreset.overviewHint': 'KPIs on top, charts in two columns, tables and notes below',
+      'layoutPreset.split': 'Chart + table',
+      'layoutPreset.splitHint': 'Chart takes the main area; table or notes sit on the right',
+      'layoutPreset.kpi-band': 'KPI band',
+      'layoutPreset.kpi-bandHint': 'KPIs span the top; everything else runs in two columns',
+      'layoutPreset.grid': 'Two-column rows',
+      'layoutPreset.gridHint': 'Two columns with equal-height rows; a short last row fills the width',
+      'layoutPreset.compare': 'Balanced columns',
+      'layoutPreset.compareHint': 'Two equal columns, balanced by card height',
+      'layoutPreset.board': 'Three columns',
+      'layoutPreset.boardHint': 'Three equal columns; a short last row fills the width',
+      'layoutPreset.report': 'Report',
+      'layoutPreset.reportHint': 'One full-width column in reading order',
     })
 
     function makeT (locale) {
@@ -1148,7 +1270,7 @@ window.__ModuleLoader__.load({
         position: 'absolute',
         border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.20))',
         borderRadius: RADIUS.md,
-        padding: '6px 8px',
+        padding: '4px 6px',
         // Visible, not hidden: an in-card dropdown is positioned against this
         // card (its own `backdrop-filter` makes the card a containing block for
         // fixed/absolute descendants), and `overflow: hidden` would clip the
@@ -1158,7 +1280,7 @@ window.__ModuleLoader__.load({
         background: SURFACE.card,
         backdropFilter: 'var(--dsw-menu-backdrop-filter, blur(12px))',
         color: 'var(--dsw-alias-label-primary, inherit)',
-        display: 'flex', flexDirection: 'column', gap: '4px',
+        display: 'flex', flexDirection: 'column', gap: '2px',
         boxSizing: 'border-box',
         transition: 'box-shadow var(--ds-transition-duration-fast, 120ms), border-color var(--ds-transition-duration-fast, 120ms), background var(--ds-transition-duration-fast, 120ms)',
       },
@@ -1350,6 +1472,8 @@ window.__ModuleLoader__.load({
       circle: 'M8 12.4a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8z',
       open: 'M9.2 3h3.8v3.8M13 3 7.6 8.4M11.4 9.6V13H3V4.6h3.4',
       check: 'M3.4 8.4 6.4 11.4 12.6 5',
+      info: 'M8 12.4a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zM8 7.2v3.2M8 4.9h.01',
+      warning: 'M8 2.8 13.4 12.6H2.6L8 2.8zM8 6.4v3.1M8 11.1h.01',
     }
 
     function ToolIcon ({ name, size = 16 }) {
@@ -1484,44 +1608,141 @@ window.__ModuleLoader__.load({
       }, ...children, ...(actions || []))
     }
 
-    /** 浮动消息：不占用布局高度，可关闭；error 常驻，info 自动消失。 */
-    function ToastStack ({ items = [], onDismiss }) {
+    // ── Notifications ───────────────────────────────────────────────────────
+    //
+    // One store for operation feedback across both workspaces, settings and the
+    // shell overlay. Success / info are temporary and leave after five seconds;
+    // errors and warnings stay until the user closes them. Contextual progress
+    // and form validation remain inline, where the user is already looking.
+    const NOTIFICATION_TTL_MS = 5000
+    const NOTIFICATION_TONES = {
+      info: { icon: 'info', color: 'var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary, #3b82f6))', role: 'status', live: 'polite' },
+      success: { icon: 'check', color: 'var(--dsw-alias-state-success-primary, #16a34a)', role: 'status', live: 'polite' },
+      warning: { icon: 'warning', color: 'var(--dsw-alias-state-warn-label, #d97706)', role: 'status', live: 'polite' },
+      error: { icon: 'warning', color: 'var(--dsw-alias-state-error-primary, #dc2626)', role: 'alert', live: 'assertive' },
+    }
+    let notificationSeq = 0
+    let notificationItems = []
+    const notificationListeners = new Set()
+    const notificationTimers = new Map()
+
+    function publishNotifications () {
+      for (const listener of [...notificationListeners]) listener(notificationItems)
+    }
+    function clearNotificationTimer (id) {
+      const timer = notificationTimers.get(id)
+      if (timer === undefined) return
+      notificationTimers.delete(id)
+      if (typeof clearTimeout === 'function') clearTimeout(timer)
+    }
+    function dismissNotification (id) {
+      if (!notificationItems.some(item => item.id === id)) return
+      clearNotificationTimer(id)
+      notificationItems = notificationItems.filter(item => item.id !== id)
+      publishNotifications()
+    }
+    function clearNotifications () {
+      for (const timer of notificationTimers.values()) {
+        if (typeof clearTimeout === 'function') clearTimeout(timer)
+      }
+      notificationTimers.clear()
+      notificationItems = []
+      publishNotifications()
+    }
+    function scheduleNotificationDismiss (id, duration) {
+      clearNotificationTimer(id)
+      if (typeof setTimeout !== 'function') return
+      const timer = setTimeout(() => {
+        notificationTimers.delete(id)
+        dismissNotification(id)
+      }, Number.isFinite(duration) && duration > 0 ? duration : NOTIFICATION_TTL_MS)
+      notificationTimers.set(id, timer)
+    }
+    /**
+     * Show one operation result. `persistent` overrides the type default.
+     * Repeating the same message refreshes a temporary one instead of stacking
+     * duplicates, and keeps a persistent one visible for manual dismissal.
+     */
+    function notifyUser (text, { tone = 'info', persistent, duration = NOTIFICATION_TTL_MS, key, data, actions } = {}) {
+      const message = typeof text === 'string' ? text.trim() : ''
+      if (!message) return null
+      const safeTone = Object.prototype.hasOwnProperty.call(NOTIFICATION_TONES, tone) ? tone : 'info'
+      const stays = typeof persistent === 'boolean' ? persistent : (safeTone === 'error' || safeTone === 'warning')
+      const dedupeKey = key || `${safeTone}\n${stays ? 'persistent' : 'temporary'}\n${message}`
+      const existing = notificationItems.find(item => item.key === dedupeKey)
+      if (existing) {
+        if (!stays) scheduleNotificationDismiss(existing.id, duration)
+        return existing.id
+      }
+      const id = `xc-notification-${++notificationSeq}`
+      notificationItems = [...notificationItems, { id, key: dedupeKey, text: message, tone: safeTone, persistent: stays, data: data || {}, actions: actions || null }]
+      publishNotifications()
+      if (!stays) scheduleNotificationDismiss(id, duration)
+      return id
+    }
+    const notifySuccess = (text, options = {}) => notifyUser(text, {
+      tone: 'success',
+      ...options,
+      data: { 'data-xc-notice': true, ...(options.data || {}) },
+    })
+    const notifyFailure = (text, options = {}) => notifyUser(text, {
+      tone: 'error', persistent: true,
+      ...options,
+      data: { 'data-xc-error': true, ...(options.data || {}) },
+    })
+    function useNotificationItems () {
+      const [items, setItems] = useState(notificationItems)
+      useEffect(() => {
+        const listener = next => setItems(next)
+        notificationListeners.add(listener)
+        listener(notificationItems)
+        return () => notificationListeners.delete(listener)
+      }, [])
+      return items
+    }
+    /** The single fixed notification surface; mounted once in shell.overlay. */
+    function NotificationHost () {
+      const items = useNotificationItems()
       if (!items.length) return null
       return h('div', {
-        'data-xc-toasts': true,
-        style: { position: 'fixed', right: '16px', bottom: '72px', zIndex: 1500, display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: 'min(440px, 92vw)' },
-      }, ...items.map(item => h('div', {
-        key: item.id,
-        role: item.tone === 'alert' ? 'alert' : 'status',
-        'aria-live': item.tone === 'alert' ? 'assertive' : 'polite',
-        ...(item.data || {}),
+        'data-xc-notifications': true,
+        role: 'region', 'aria-label': '通知',
         style: {
-          display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '8px 10px', borderRadius: RADIUS.md,
-          background: 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #fff))', color: 'inherit',
-          border: '1px solid ' + (item.tone === 'alert' ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-border-l1, rgba(127,127,127,.3))'),
-          boxShadow: 'var(--dsw-elevation-panel, 0 10px 30px rgba(0,0,0,.28))', fontSize: 12, lineHeight: 1.5,
+          position: 'fixed', right: '16px', bottom: '72px', zIndex: 1500,
+          display: 'flex', flexDirection: 'column', gap: '8px',
+          width: 'min(440px, 92vw)', pointerEvents: 'none',
         },
-      },
-      h('span', { style: { flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' } }, item.text),
-      item.actions || null,
-      h('button', {
-        type: 'button', 'aria-label': '关闭消息', 'data-xc-toast-close': true,
-        style: { ...S.btn, height: '20px', padding: '0 6px', flex: '0 0 auto', fontSize: 12 },
-        onClick: () => onDismiss?.(item.id),
-      }, '×'))))
-    }
-
-    /** 一行代码接入浮动消息：页面只关心 push，渲染交给 renderToasts。 */
-    function useToastStack () {
-      const [toasts, setToasts] = useState([])
-      const pushToast = (text, tone = 'info', data = {}, actions = null) => {
-        if (!text) return
-        const id = Math.random().toString(36).slice(2)
-        setToasts(current => current.some(item => item.text === text) ? current : [...current, { id, text, tone, data, actions }])
-        if (tone !== 'alert' && typeof setTimeout === 'function') setTimeout(() => setToasts(current => current.filter(item => item.id !== id)), 4000)
-      }
-      const dismissToast = id => setToasts(current => current.filter(item => item.id !== id))
-      return { toasts, pushToast, dismissToast, renderToasts: () => h(ToastStack, { items: toasts, onDismiss: dismissToast }) }
+      }, ...items.map(item => {
+        const tone = NOTIFICATION_TONES[item.tone] || NOTIFICATION_TONES.info
+        return h('div', {
+          key: item.id,
+          role: tone.role,
+          'aria-live': tone.live,
+          'aria-atomic': 'true',
+          'data-xc-notification': item.id,
+          'data-xc-notification-tone': item.tone,
+          'data-xc-notification-persistent': item.persistent ? 'true' : 'false',
+          ...(item.data || {}),
+          style: {
+            display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 12px',
+            borderRadius: RADIUS.md, pointerEvents: 'auto',
+            background: 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #fff))', color: 'inherit',
+            border: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.32))',
+            borderLeft: '3px solid ' + tone.color,
+            boxShadow: 'var(--dsw-elevation-panel, 0 10px 30px rgba(0,0,0,.28))',
+            fontSize: 12, lineHeight: 1.5,
+          },
+        },
+        h('span', { 'aria-hidden': 'true', style: { flex: '0 0 auto', display: 'inline-flex', marginTop: 1, color: tone.color } },
+          h(ToolIcon, { name: tone.icon, size: 16 })),
+        h('span', { style: { flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' } }, item.text),
+        item.actions || null,
+        h('button', {
+          type: 'button', 'aria-label': '关闭通知', 'data-xc-notification-close': item.id,
+          style: { ...S.btn, height: '22px', width: '22px', padding: 0, flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
+          onClick: () => dismissNotification(item.id),
+        }, h(ToolIcon, { name: 'close', size: 12 })))
+      }))
     }
 
     /** 表格/面板上的浮层容器：统一边框、阴影、圆角与定位。 */
@@ -1562,6 +1783,15 @@ window.__ModuleLoader__.load({
       .xc-ui [data-xc-list-row-main]:focus-visible,.xc-ui [data-xc-list-row-input]:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:-2px}
       .xc-ui [data-xc-list-scroll]{scrollbar-width:thin}
       .xc-ui .xc-ui-link:hover:not(:disabled){text-decoration:underline}
+      .xc-ui .xc-md>:first-child{margin-top:0}
+      .xc-ui .xc-md>:last-child{margin-bottom:0}
+      .xc-ui .xc-md p{margin:0 0 6px}
+      .xc-ui .xc-md h1{font-size:18px;line-height:1.3;margin:0 0 8px}
+      .xc-ui .xc-md h2{font-size:15px;line-height:1.35;margin:8px 0 4px}
+      .xc-ui .xc-md h3{font-size:13px;line-height:1.35;margin:6px 0 3px}
+      .xc-ui .xc-md ul,.xc-ui .xc-md ol{margin:0 0 6px;padding-left:18px}
+      .xc-ui .xc-md li{margin:2px 0}
+      .xc-ui .xc-md code{font-size:11px}
       @media(max-width:640px){
         .xc-ui [data-xc-split]{flex-direction:column}
         .xc-ui [data-xc-side-list]{width:auto!important;flex:0 0 auto!important;border-right:none;border-bottom:1px solid var(--dsw-alias-border-l1);max-height:45%}
@@ -2134,10 +2364,61 @@ window.__ModuleLoader__.load({
       return prev.dir === 1 ? -1 : 0
     }
 
+    const TABLE_STYLE_IDS = ['auto', 'concise', 'striped', 'comfortable', 'bold', 'soft', 'print']
+
+    /** Table presets change borders, spacing and row emphasis only. */
+    function tablePresentationSettings (style) {
+      const border = 'var(--dsw-alias-border-l2, rgba(127,127,127,.16))'
+      const base = {
+        fullGrid: true,
+        borderColor: border,
+        rowLines: true,
+        padding: '2px 5px',
+        headerWeight: 500,
+        fontSize: '11px',
+        headerBackground: null,
+        zebraBackground: null,
+      }
+      switch (style) {
+        case 'concise':
+          return { ...base, fullGrid: false, rowLines: false, padding: '2px 4px', headerWeight: 600 }
+        case 'striped':
+          return {
+            ...base, fullGrid: false, rowLines: true, headerWeight: 600,
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent)',
+            zebraBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent)',
+          }
+        case 'comfortable':
+          return {
+            ...base, fullGrid: false, rowLines: true, padding: '5px 7px', headerWeight: 600, fontSize: '12px',
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent)',
+          }
+        case 'bold':
+          return {
+            ...base, borderColor: 'var(--dsw-alias-border-l1, rgba(127,127,127,.32))',
+            headerWeight: 700, padding: '3px 6px',
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent)',
+          }
+        case 'soft':
+          return {
+            ...base, fullGrid: false, rowLines: true, headerWeight: 500,
+            borderColor: border,
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent)',
+          }
+        case 'print':
+          return {
+            ...base, borderColor: 'color-mix(in srgb, var(--dsw-alias-label-primary) 70%, transparent)',
+            headerWeight: 600, padding: '2px 4px',
+          }
+        default:
+          return base
+      }
+    }
+
     /**
      * Sortable table: click a header to cycle asc → desc → natural order.
      */
-    function TableBody ({ data, t }) {
+    function TableBody ({ data, t, tableStyle = 'auto', showTools = false, onFilteredChange }) {
       const columns = Array.isArray(data?.columns) ? data.columns : []
       const rawRows = Array.isArray(data?.rows) ? data.rows : []
       const [sort, setSort] = useState(null) // { col, dir: 1 | -1 | 0 }
@@ -2151,6 +2432,9 @@ window.__ModuleLoader__.load({
       const ordered = useMemo(() => sort ? sortRows(filtered, sort.col, sort.dir) : filtered, [filtered, sort])
       const values = useMemo(() => column >= 0 ? [...new Set(rawRows.map(row => JSON.stringify(formatCell(row[column]))))].slice(0, 200) : [], [rawRows, column])
       const numericColumns = useMemo(() => columns.map((_, index) => isNumericColumn(rawRows, index)), [rawRows, columns])
+      useEffect(() => {
+        onFilteredChange?.(Boolean(query.trim() || (column >= 0 && exact)))
+      }, [query, column, exact, onFilteredChange])
 
       if (columns.length === 0) return h('div', { style: S.muted }, '—')
 
@@ -2163,53 +2447,73 @@ window.__ModuleLoader__.load({
         setSort(prev => ({ col: i, dir: nextSortDir(prev, i) }))
         setPage(0)
       }
+      const filtering = Boolean(query.trim() || column >= 0 || exact)
+      const style = tablePresentationSettings(tableStyle)
+      const cellBorder = style.fullGrid ? `1px solid ${style.borderColor}` : 'none'
+      const headerBottom = style.fullGrid ? undefined : `1px solid ${style.borderColor}`
+      const cellBottom = style.fullGrid ? undefined : (style.rowLines ? `1px solid ${style.borderColor}` : 'none')
+      const thStyle = {
+        ...S.th, border: cellBorder, borderBottom: headerBottom, padding: style.padding, fontWeight: style.headerWeight,
+        ...(style.headerBackground ? { background: style.headerBackground } : {}),
+      }
+      const tdStyle = { ...S.td, border: cellBorder, borderBottom: cellBottom, padding: style.padding }
 
       return h('div', null,
-        h('div', { style: S.row },
-          h('input', { type: 'search', value: query, placeholder: t('table.filter'), 'aria-label': t('table.filter'), 'data-xc-table-filter': true,
-            style: { ...S.btn, border: '1px solid #8885', minWidth: '100px', width: '140px' }, onChange: e => { setQuery(e.target.value); setPage(0) } }),
-          // Both dropdowns are the themed `Select`: a native `<select>` popup is
-          // painted by the browser and stayed light in the dark shell.
-          h(Select, {
-            value: String(column),
-            options: [{ value: '-1', label: t('table.column') },
-              ...columns.map((c, i) => ({ value: String(i), label: typeof c === 'string' ? c : c.name }))],
-            onChange: next => { setColumn(Number(next)); setExact(''); setPage(0) },
-            ariaLabel: t('table.column'),
-            dataAttrs: { 'data-xc-table-column': true },
-          }),
-          column >= 0 ? h(Select, {
-            value: exact,
-            options: [{ value: '', label: '所有值（前 200 个可选） / Values (first 200)' },
-              ...values.map(value => ({ value, label: formatCell(JSON.parse(value)) }))],
-            onChange: next => { setExact(next); setPage(0) },
-            ariaLabel: '列值 / Column value',
-            dataAttrs: { 'data-xc-table-value': true },
-            triggerStyle: { maxWidth: '180px' },
-          }) : null,
-          h('button', { type: 'button', style: S.btn, onClick: () => { setQuery(''); setColumn(-1); setExact(''); setPage(0) }, 'data-xc-table-clear': true }, t('table.clear')),
-          h('button', { type: 'button', style: S.btn, 'data-xc-table-csv': true, onClick: () => downloadArtifact({ name: 'loaded-table.csv', type: 'text/csv;charset=utf-8', content: tableCsv(columns, ordered) }) }, t('table.csv'))),
-        h('table', { style: S.table },
+        showTools
+          ? h('div', { 'data-xc-table-tools': true, style: { ...S.row, flexWrap: 'wrap', marginBottom: '4px' } },
+            h('input', { type: 'search', value: query, placeholder: t('table.filter'), 'aria-label': t('table.filter'), 'data-xc-table-filter': true,
+              style: { ...S.btn, border: '1px solid #8885', minWidth: '96px', width: '128px' }, onChange: e => { setQuery(e.target.value); setPage(0) } }),
+            // Both dropdowns are the themed `Select`: a native `<select>` popup is
+            // painted by the browser and stayed light in the dark shell.
+            h(Select, {
+              value: String(column),
+              options: [{ value: '-1', label: t('table.column') },
+                ...columns.map((c, i) => ({ value: String(i), label: typeof c === 'string' ? c : c.name }))],
+              onChange: next => { setColumn(Number(next)); setExact(''); setPage(0) },
+              ariaLabel: t('table.column'),
+              dataAttrs: { 'data-xc-table-column': true },
+            }),
+            column >= 0 ? h(Select, {
+              value: exact,
+              options: [{ value: '', label: '所有值（前 200 个可选） / Values (first 200)' },
+                ...values.map(value => ({ value, label: formatCell(JSON.parse(value)) }))],
+              onChange: next => { setExact(next); setPage(0) },
+              ariaLabel: '列值 / Column value',
+              dataAttrs: { 'data-xc-table-value': true },
+              triggerStyle: { maxWidth: '180px' },
+            }) : null,
+            filtering
+              ? h('button', { type: 'button', style: S.btn, onClick: () => { setQuery(''); setColumn(-1); setExact(''); setPage(0) }, 'data-xc-table-clear': true }, t('table.clear'))
+              : null,
+            h('button', { type: 'button', style: S.btn, 'data-xc-table-csv': true, onClick: () => downloadArtifact({ name: 'loaded-table.csv', type: 'text/csv;charset=utf-8', content: tableCsv(columns, ordered) }) }, t('table.csv')),
+            h('span', { 'data-xc-table-count': true, style: { ...S.mutedSmall, marginLeft: 'auto' } }, `${ordered.length} / ${rows.length}`))
+          : null,
+        h('table', { style: { ...S.table, fontSize: style.fontSize } },
           h('thead', null, h('tr', null,
             columns.map((c, i) => h('th', {
               key: i,
-              style: { ...S.th, cursor: 'pointer', userSelect: 'none', textAlign: numericColumns[i] ? 'right' : 'left' },
+              style: { ...thStyle, cursor: 'pointer', userSelect: 'none', textAlign: numericColumns[i] ? 'right' : 'left' },
               onClick: () => clickHeader(i),
               'data-xc-sort-col': String(i),
               title: t('card.sortHint'),
             },
             typeof c === 'string' ? c : c?.name ?? `col${i}`,
             sort?.col === i && sort.dir !== 0 ? h('span', { style: { opacity: 0.6, marginLeft: '2px' } }, sort.dir === 1 ? '↑' : '↓') : null)))),
-          h('tbody', null, sorted.map((row, ri) => h('tr', { key: ri },
+          h('tbody', null, sorted.map((row, ri) => h('tr', {
+            key: ri,
+            style: style.zebraBackground && ri % 2 === 1 ? { background: style.zebraBackground } : undefined,
+          },
             (Array.isArray(row) ? row : []).map((cell, ci) => h('td', {
               key: ci,
               title: formatCell(cell),
-              style: { ...S.td, textAlign: numericColumns[ci] ? 'right' : 'left', fontVariantNumeric: 'tabular-nums' },
+              style: { ...tdStyle, textAlign: numericColumns[ci] ? 'right' : 'left', fontVariantNumeric: 'tabular-nums' },
             }, formatCell(cell))))))),
-        h('div', { style: { ...S.row, position: 'sticky', bottom: 0, background: 'var(--dsw-alias-bg-base, #fff)' } },
-          h('button', { type: 'button', style: S.btn, disabled: currentPage === 0, 'data-xc-page-prev': true, onClick: () => setPage(currentPage - 1) }, '‹'),
-          h('span', { style: S.mutedSmall, 'data-xc-page-info': true }, `${currentPage + 1} / ${pages} · ${t('table.loaded')} ${rows.length} · ${ordered.length} 匹配 / matches`),
-          h('button', { type: 'button', style: S.btn, disabled: currentPage + 1 >= pages, 'data-xc-page-next': true, onClick: () => setPage(currentPage + 1) }, '›')))
+        pages > 1
+          ? h('div', { 'data-xc-card-table-pager': true, style: { ...S.row, position: 'sticky', bottom: 0, background: 'var(--dsw-alias-bg-base, #fff)' } },
+            h('button', { type: 'button', style: S.btn, disabled: currentPage === 0, 'data-xc-page-prev': true, onClick: () => setPage(currentPage - 1) }, '‹'),
+            h('span', { style: S.mutedSmall, 'data-xc-page-info': true }, `${currentPage + 1} / ${pages}`),
+            h('button', { type: 'button', style: S.btn, disabled: currentPage + 1 >= pages, 'data-xc-page-next': true, onClick: () => setPage(currentPage + 1) }, '›'))
+          : null)
     }
 
     function formatCell (cell) {
@@ -2308,6 +2612,211 @@ window.__ModuleLoader__.load({
       }
     }
 
+    const CHART_STYLE_IDS = ['auto', 'concise', 'presentation', 'detail', 'contrast', 'soft', 'bold', 'print']
+    const CARTESIAN_SERIES = new Set(['bar', 'line', 'scatter', 'effectScatter', 'candlestick', 'boxplot', 'heatmap'])
+    const PRINT_LINE_TYPES = ['solid', 'dashed', 'dotted']
+
+    /** Same size tiers as xcharts-next, so "auto" follows the card, not a fixed look. */
+    function chartTierFor (width, height) {
+      const w = Number(width) || 0
+      const h = Number(height) || 0
+      if (w < 320 || h < 200) return 'compact'
+      if (w >= 480 && h >= 260) return 'wide'
+      return 'normal'
+    }
+
+    function chartPresentationSettings (preset, tier) {
+      const compact = tier === 'compact'
+      const wide = tier === 'wide'
+      const settings = {
+        axisFontSize: compact ? 9 : 10,
+        axisLineOpacity: 1,
+        axisLineWidth: 1,
+        splitLine: true,
+        splitLineOpacity: 0.55,
+        dataLabel: false,
+        dataLabelFontSize: compact ? 9 : 10,
+        lineWidth: 2,
+        lineTypeCycle: false,
+        symbolEmpty: false,
+        lineSymbolSize: compact ? 2 : 3,
+        scatterSymbolSize: compact ? 6 : (wide ? 9 : 8),
+        areaOpacity: 0.16,
+        pieLabel: !compact,
+        legendFontSize: compact ? 9 : 10,
+        legendItemWidth: compact ? 9 : 11,
+        legendItemHeight: compact ? 6 : 7,
+        legendItemGap: compact ? 5 : 7,
+        legendReserveTop: compact ? 18 : 22,
+        legendReserveBottom: compact ? 16 : 18,
+        grid: { left: compact ? 2 : 4, right: wide ? 8 : (compact ? 2 : 5), top: compact ? 6 : 8, bottom: compact ? 2 : 4 },
+      }
+      if (preset === 'concise') {
+        settings.splitLine = false
+        settings.axisLineOpacity = 0.35
+        settings.lineSymbolSize = Math.min(settings.lineSymbolSize, 2)
+        settings.grid.bottom = 2
+      } else if (preset === 'presentation') {
+        settings.legendFontSize += 2
+        settings.legendItemWidth += 3
+        settings.legendItemHeight += 2
+        settings.legendReserveTop += 4
+        settings.grid = { ...settings.grid, left: settings.grid.left + 4, right: settings.grid.right + 4, top: settings.grid.top + 2 }
+        settings.dataLabel = true
+        settings.dataLabelFontSize += 1
+        settings.lineWidth = 3
+        settings.lineSymbolSize = 5
+        settings.scatterSymbolSize += 3
+        settings.areaOpacity = 0.22
+      } else if (preset === 'detail') {
+        settings.dataLabel = true
+        settings.pieLabel = true
+        settings.grid = { ...settings.grid, right: settings.grid.right + 2 }
+      } else if (preset === 'contrast') {
+        settings.axisFontSize += 1
+        settings.axisLineWidth = 1.5
+        settings.splitLineOpacity = 0.8
+        settings.lineWidth = 2.5
+        settings.lineSymbolSize += 2
+        settings.legendFontSize += 1
+      } else if (preset === 'soft') {
+        settings.axisLineOpacity = 0.4
+        settings.splitLineOpacity = 0.32
+        settings.areaOpacity = 0.24
+      } else if (preset === 'bold') {
+        settings.lineWidth = 4
+        settings.lineSymbolSize = 6
+        settings.scatterSymbolSize += 5
+        settings.legendFontSize += 2
+        settings.legendItemWidth += 3
+        settings.legendItemHeight += 2
+        settings.areaOpacity = 0.3
+      } else if (preset === 'print') {
+        settings.lineTypeCycle = true
+        settings.symbolEmpty = true
+        settings.splitLineOpacity = 0.65
+        settings.lineSymbolSize = 4
+        settings.axisLineOpacity = 1
+      }
+      return settings
+    }
+
+    /**
+     * Apply an xcharts-next-style presentation preset to a raw ECharts option.
+     *
+     * Only presentation keys are rewritten. Series names, order, data, axes
+     * categories and semantic bindings stay untouched. The "auto" preset also
+     * tightens the default plot margins, so dense cards show more data and less
+     * empty space. Presets deliberately own grid/legend/axis presentation;
+     * use the conversation for finer custom styling.
+     */
+    function applyChartPresentation (option, { preset = 'auto', tier = 'normal' } = {}) {
+      if (!option || typeof option !== 'object' || !Array.isArray(option.series)) return option
+      const chosen = CHART_STYLE_IDS.includes(preset) ? preset : 'auto'
+      const size = tier === 'wide' || tier === 'compact' ? tier : 'normal'
+      const settings = chartPresentationSettings(chosen, size)
+      const cartesian = option.series.some(series => series && CARTESIAN_SERIES.has(series.type))
+      const legendEntries = Array.isArray(option.legend) ? option.legend : option.legend ? [option.legend] : []
+      const visibleLegend = legendEntries.find(legend => legend && typeof legend === 'object' && legend.show !== false)
+      const legendOnBottom = Boolean(visibleLegend && visibleLegend.bottom !== undefined)
+      const legendOnLeft = Boolean(visibleLegend && visibleLegend.left !== undefined && visibleLegend.left !== 'center')
+      const legendOnRight = Boolean(visibleLegend && visibleLegend.right !== undefined)
+
+      const styleLegend = legend => {
+        if (!legend || typeof legend !== 'object' || legend.show === false) return legend
+        const next = {
+          ...legend,
+          type: size === 'wide' || chosen === 'presentation' ? 'plain' : (legend.type || 'scroll'),
+          itemWidth: settings.legendItemWidth,
+          itemHeight: settings.legendItemHeight,
+          itemGap: settings.legendItemGap,
+          textStyle: { ...(legend.textStyle || {}), fontSize: settings.legendFontSize },
+        }
+        if (next.top === undefined && next.bottom === undefined && next.left === undefined && next.right === undefined) next.top = 0
+        return next
+      }
+      const styleAxis = (axis, index, kind) => {
+        if (!axis || typeof axis !== 'object' || Array.isArray(axis)) return axis
+        const next = {
+          ...axis,
+          axisLabel: { ...(axis.axisLabel || {}), fontSize: settings.axisFontSize },
+          axisLine: {
+            ...(axis.axisLine || {}),
+            lineStyle: { ...(axis.axisLine?.lineStyle || {}), width: settings.axisLineWidth, opacity: settings.axisLineOpacity },
+          },
+        }
+        if (chosen === 'detail' && kind === 'x') next.axisLabel.interval = 0
+        if (kind === 'y') {
+          const keepHidden = chosen === 'auto' && axis.splitLine?.show === false
+          next.splitLine = {
+            ...(axis.splitLine || {}),
+            show: chosen === 'concise' ? false : (keepHidden ? false : settings.splitLine) && (index === 0),
+            lineStyle: { ...(axis.splitLine?.lineStyle || {}), opacity: settings.splitLineOpacity },
+          }
+        } else if (axis.type === 'value') {
+          next.splitLine = {
+            ...(axis.splitLine || {}),
+            show: chosen === 'concise' ? false : settings.splitLine,
+            lineStyle: { ...(axis.splitLine?.lineStyle || {}), opacity: settings.splitLineOpacity },
+          }
+        }
+        return next
+      }
+      const styleAxes = (axes, kind) => Array.isArray(axes)
+        ? axes.map((axis, index) => styleAxis(axis, index, kind))
+        : styleAxis(axes, 0, kind)
+      const styleSeries = (series, index) => {
+        if (!series || typeof series !== 'object') return series
+        const next = { ...series }
+        const type = series.type
+        if (type === 'line' || type === 'radar') {
+          next.lineStyle = { ...(series.lineStyle || {}), width: settings.lineWidth }
+          if (settings.lineTypeCycle) next.lineStyle.type = PRINT_LINE_TYPES[index % PRINT_LINE_TYPES.length]
+          next.symbolSize = settings.lineSymbolSize
+          if (settings.symbolEmpty) next.symbol = 'emptyCircle'
+        }
+        if (type === 'line' && series.areaStyle) {
+          next.areaStyle = { ...series.areaStyle, opacity: settings.areaOpacity }
+        }
+        if (type === 'scatter' || type === 'effectScatter') {
+          next.symbolSize = settings.scatterSymbolSize
+          if (settings.symbolEmpty) next.symbol = 'emptyCircle'
+        }
+        if (type === 'pie') {
+          const show = settings.pieLabel || settings.dataLabel
+          const label = { ...(series.label || {}), show, fontSize: settings.dataLabelFontSize }
+          if (show && label.formatter === undefined) label.formatter = '{b} {d}%'
+          next.label = label
+          next.labelLine = { ...(series.labelLine || {}), show: show && (label.position ?? 'outside') !== 'inside' }
+        }
+        if (settings.dataLabel && ['bar', 'line', 'scatter', 'effectScatter'].includes(type)) {
+          next.label = { ...(series.label || {}), show: true, position: 'top', fontSize: settings.dataLabelFontSize }
+          next.labelLayout = { ...(series.labelLayout || {}), hideOverlap: true }
+        }
+        return next
+      }
+
+      const gridInput = option.grid && typeof option.grid === 'object' && !Array.isArray(option.grid) ? option.grid : {}
+      const grid = {
+        ...settings.grid,
+        ...(legendOnBottom ? { bottom: settings.grid.bottom + settings.legendReserveBottom } : {}),
+        ...(visibleLegend && !legendOnBottom ? { top: settings.grid.top + settings.legendReserveTop } : {}),
+        ...(legendOnLeft ? { left: Math.max(settings.grid.left, 64) } : {}),
+        ...(legendOnRight ? { right: Math.max(settings.grid.right, 64) } : {}),
+        containLabel: true,
+      }
+
+      return {
+        ...option,
+        ...(cartesian && !Array.isArray(option.grid) ? { grid: { ...gridInput, ...grid } } : {}),
+        ...(cartesian ? { xAxis: styleAxes(option.xAxis, 'x'), yAxis: styleAxes(option.yAxis, 'y') } : {}),
+        ...(option.legend !== undefined
+          ? { legend: Array.isArray(option.legend) ? option.legend.map(styleLegend) : styleLegend(option.legend) }
+          : {}),
+        series: option.series.map(styleSeries),
+      }
+    }
+
     /**
      * A real ECharts chart.
      *
@@ -2317,10 +2826,16 @@ window.__ModuleLoader__.load({
      * Falls back to the bar sketch when echarts itself could not load, so a
      * chart card never becomes a dead box.
      */
-    function EChart ({ option, theme, accent }) {
+    function EChart ({ option, theme, accent, chartStyle = 'auto' }) {
       const containerRef = useRef(null)
       const chartRef = useRef(null)
       const rafRef = useRef(0)
+      // The resize observer lives independently of option changes; refs let it
+      // repaint with the newest option without rebuilding the chart instance.
+      const optionRef = useRef(option)
+      optionRef.current = option
+      const chartStyleRef = useRef(chartStyle)
+      chartStyleRef.current = chartStyle
 
       const [lib, setLib] = useState(loadEcharts())
       const [failed, setFailed] = useState(false)
@@ -2338,6 +2853,23 @@ window.__ModuleLoader__.load({
 
       // Set when init succeeds; bumping it makes the option effect run.
       const [chartReady, setChartReady] = useState(0)
+      const [chartTier, setChartTier] = useState('normal')
+
+      const paint = useCallback((chart, tier, { animate = true } = {}) => {
+        if (!chart || !optionRef.current) return
+        try {
+          const styled = applyChartPresentation(applyChartDefaults(normalizeVisualMap(normalizeOption(optionRef.current))), {
+            preset: chartStyleRef.current,
+            tier,
+          })
+          chart.setOption(animate ? styled : { ...styled, animation: false }, true)
+        } catch (error) {
+          // A malformed agent-supplied option must degrade to the sketch, not
+          // crash the workspace.
+          setFailed(true)
+          try { console.error('[xcharts-canvas] setOption failed:', error?.message) } catch { /* non-fatal */ }
+        }
+      }, [])
 
       // (Re)create the instance once the container has a real size.
       //
@@ -2351,16 +2883,30 @@ window.__ModuleLoader__.load({
         if (!lib || !el || typeof ResizeObserver === 'undefined') return undefined
 
         let chart = null
-        let raf = 0
+        let repaintTimer = 0
+        let lastSize = null
         const sizeOf = () => ({
           w: el.clientWidth || el.getBoundingClientRect().width,
           h: el.clientHeight || el.getBoundingClientRect().height,
         })
+        const scheduleRepaint = tier => {
+          if (typeof setTimeout !== 'function') {
+            paint(chartRef.current, tier, { animate: false })
+            return
+          }
+          if (repaintTimer) clearTimeout(repaintTimer)
+          repaintTimer = setTimeout(() => {
+            repaintTimer = 0
+            paint(chartRef.current, tier, { animate: false })
+          }, 100)
+        }
 
         const tryInit = () => {
           if (chart) return
           const { w, h } = sizeOf()
           if (w < 10 || h < 10) return // still laid out at zero; wait
+          const nextTier = chartTierFor(w, h)
+          setChartTier(current => current === nextTier ? current : nextTier)
           try {
             // The theme object carries series colours + axis/tooltip styling:
             // this is where 皮肤 reaches the chart.
@@ -2377,56 +2923,42 @@ window.__ModuleLoader__.load({
 
         const observer = new ResizeObserver(() => {
           tryInit()
+          const { w, h } = sizeOf()
+          const nextTier = chartTierFor(w, h)
+          const changed = Boolean(lastSize && (lastSize.w !== w || lastSize.h !== h))
+          lastSize = { w, h }
+          setChartTier(current => current === nextTier ? current : nextTier)
           if (rafRef.current) cancelAnimationFrame(rafRef.current)
           rafRef.current = requestAnimationFrame(() => {
             rafRef.current = 0
             try { chartRef.current?.resize() } catch { /* mid-dispose */ }
+            // ECharts reflows the canvas on resize but keeps cached auto axis
+            // label intervals. Re-applying the presentation once the size has
+            // settled makes an opened/large card show its labels again.
+            if (changed) scheduleRepaint(nextTier)
           })
         })
+        const initial = sizeOf()
+        lastSize = { w: initial.w, h: initial.h }
         observer.observe(el)
         tryInit()
 
         return () => {
           observer.disconnect()
-          if (raf) cancelAnimationFrame(raf)
+          if (repaintTimer) clearTimeout(repaintTimer)
           if (rafRef.current) cancelAnimationFrame(rafRef.current)
           try { chart?.dispose() } catch { /* already gone */ }
           chartRef.current = null
         }
-      }, [lib, theme])
+      }, [lib, theme, paint])
 
       // Push the option. `notMerge: true` mirrors the original: a card whose
       // option loses a series must not keep showing the stale series.
       useEffect(() => {
         const chart = chartRef.current
         if (!chart || !option) return
-        try {
-          chart.setOption(applyChartDefaults(normalizeVisualMap(normalizeOption(option))), true)
-        } catch (error) {
-          // A malformed agent-supplied option must degrade to the sketch, not
-          // crash the workspace.
-          setFailed(true)
-          try { console.error('[xcharts-canvas] setOption failed:', error?.message) } catch { /* non-fatal */ }
-        }
-      }, [option, theme, chartReady])
-
-      // Container resize: batched into one rAF per frame.
-      useEffect(() => {
-        const el = containerRef.current
-        if (!el || typeof ResizeObserver === 'undefined') return undefined
-        const observer = new ResizeObserver(() => {
-          if (rafRef.current) cancelAnimationFrame(rafRef.current)
-          rafRef.current = requestAnimationFrame(() => {
-            rafRef.current = 0
-            try { chartRef.current?.resize() } catch { /* mid-dispose */ }
-          })
-        })
-        observer.observe(el)
-        return () => {
-          observer.disconnect()
-          if (rafRef.current) cancelAnimationFrame(rafRef.current)
-        }
-      }, [theme])
+        paint(chart, chartTier)
+      }, [option, theme, chartReady, chartStyle, chartTier, paint])
 
       if (failed) {
         return h(SeriesPreview, { option, t: key => key, accent })
@@ -2551,7 +3083,7 @@ window.__ModuleLoader__.load({
       }).join('\n')
     }
 
-    function CardBody ({ card, t, theme }) {
+    function CardBody ({ card, t, theme, showTableTools = false, onTableFilteredChange }) {
       if (card.type === 'chart') {
         if (card.echarts_option) {
           // The accent colour tints the fallback sketch; the real chart takes
@@ -2560,12 +3092,19 @@ window.__ModuleLoader__.load({
             option: card.echarts_option,
             theme,
             accent: accentHex(card.color),
+            chartStyle: card.chart_style || 'auto',
             t,
           })
         }
         return h('div', { style: S.muted }, '—')
       }
-      if (card.type === 'table') return h(TableBody, { data: card.table_data, t })
+      if (card.type === 'table') return h(TableBody, {
+        data: card.table_data,
+        t,
+        tableStyle: card.table_style || 'auto',
+        showTools: showTableTools,
+        onFilteredChange: onTableFilteredChange,
+      })
       if (card.type === 'kpi') {
         const spec = card.presentation_spec || {}
         const value = typeof spec.value === 'number' ? spec.value : Number.parseFloat(spec.value)
@@ -2658,7 +3197,7 @@ window.__ModuleLoader__.load({
      * triggerable rows (skipping separators), Home/End jump, Enter selects, and
      * closing always hands the focus back to whatever opened it.
      */
-    function ContextMenu ({ x, y, items, onClose }) {
+    function ContextMenu ({ x, y, items, onClose, initialActiveId, ariaLabel }) {
       const ref = useRef(null)
       const [pos, setPos] = useState({ left: x, top: y })
       // Rows that actually do something. Disabled entries are filtered out by
@@ -2667,11 +3206,13 @@ window.__ModuleLoader__.load({
       items.forEach((item, index) => {
         if (item && !item.separator && !item.label && item.onSelect) triggerable.push(index)
       })
-      const [active, setActive] = useState(() => triggerable[0] ?? -1)
+      const initial = triggerable.find(index => items[index].id === initialActiveId)
+      const [active, setActive] = useState(() => initial ?? triggerable[0] ?? -1)
       // The key handler is registered once; it reads the highlight from a ref so
       // moving it does not tear down and re-attach the window listener.
       const activeRef = useRef(active)
       activeRef.current = active
+      const activeItem = active >= 0 ? items[active] : null
 
       // Flip near the edges once the real size is known; the shared helper also
       // bounds the height so a long menu scrolls instead of leaving the screen.
@@ -2729,13 +3270,24 @@ window.__ModuleLoader__.load({
         ref,
         'data-xc-menu': 'true',
         role: 'menu',
+        ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
         tabIndex: -1,
         'aria-activedescendant': active >= 0 ? `xc-menu-item-${active}` : undefined,
         style: { ...S.menu, ...pos, maxHeight: pos.maxHeight, overflowY: 'auto', overflowX: 'hidden' },
         // The board sits inside a scroll container; keep clicks here local.
         onPointerDown: event => event.stopPropagation(),
         onContextMenu: event => event.preventDefault(),
-      }, items.map((item, index) => {
+      },
+      activeItem?.preview
+        ? h('div', {
+          key: 'menu-preview', 'data-xc-menu-preview': true, 'aria-hidden': 'true',
+          style: {
+            padding: '4px 8px 8px', marginBottom: '4px',
+            borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
+          },
+        }, activeItem.preview)
+        : null,
+      items.map((item, index) => {
         if (item.separator) return h('div', { key: `sep${index}`, role: 'separator', style: S.menuSep })
         if (item.label && !item.onSelect) {
           return h('div', { key: `lbl${index}`, style: S.menuLabel }, item.label)
@@ -3062,7 +3614,7 @@ window.__ModuleLoader__.load({
       return false
     }
 
-    function Card ({ card, cards, boardWidth, rowPitch, onCommit, onContextMenu, t, theme, onSnapLines, selected, zoom = 1, colBound = COLS, snapEnabled = false, group = [], override, onGroupPreview, onToggleSelect, onFocus, scrollElement, showBadge = false, renaming = false, onRenameStart, onRenameCancel, onRename }) {
+    function Card ({ card, cards, boardWidth, rowPitch, onCommit, onContextMenu, t, theme, onSnapLines, selected, zoom = 1, colBound = COLS, snapEnabled = false, group = [], override, onGroupPreview, onToggleSelect, onFocus, onOpenStyle, scrollElement, showBadge = false, renaming = false, onRenameStart, onRenameCancel, onRename }) {
       // Mutable drag state lives in refs: registering window listeners once per
       // component (instead of on every drag-state change) removes the listener
       // churn that used to accompany each move.
@@ -3090,6 +3642,8 @@ window.__ModuleLoader__.load({
       const [landed, setLanded] = useState(null)
       const [keyboardFocused, setKeyboardFocused] = useState(false)
       const [keyboardAnnouncement, setKeyboardAnnouncement] = useState('')
+      const [tableToolsOpen, setTableToolsOpen] = useState(false)
+      const [tableFiltered, setTableFiltered] = useState(false)
       const keyboardLayoutRef = useRef(card.layout)
 
       // The parent reloads after every commit, handing back a fresh card object;
@@ -3285,6 +3839,39 @@ window.__ModuleLoader__.load({
       // appears on hover) — otherwise a hidden header would make the card
       // impossible to move.
       const headerVisible = card.show_header !== false
+      const tableToolsButton = card.type === 'table'
+        ? h('button', {
+          key: 'table-tools',
+          type: 'button',
+          title: `${t('table.tools')} · ${t('table.toolsHint')}${tableFiltered ? ` · ${t('table.filtered')}` : ''}`,
+          'aria-label': `${t('table.tools')} · ${t('table.toolsHint')}`,
+          'aria-expanded': tableToolsOpen ? 'true' : 'false',
+          'data-xc-table-tools-toggle': card.id,
+          'data-xc-table-filtered': tableFiltered ? 'true' : undefined,
+          style: {
+            ...S.btnIcon, width: '22px', height: '22px', position: 'relative',
+            opacity: hovered || keyboardFocused || tableToolsOpen || tableFiltered ? 1 : 0,
+            pointerEvents: hovered || keyboardFocused || tableToolsOpen || tableFiltered ? 'auto' : 'none',
+          },
+          onPointerDown: e => e?.stopPropagation?.(),
+          onClick: e => { e?.stopPropagation?.(); setTableToolsOpen(open => !open) },
+        }, h(ToolIcon, { name: 'search', size: 14 }),
+        tableFiltered
+          ? h('span', { 'aria-hidden': 'true', style: { position: 'absolute', top: '3px', right: '3px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--dsw-alias-brand-primary, #3b82f6)', pointerEvents: 'none' } })
+          : null)
+        : null
+      const cardStyleButton = (card.type === 'chart' || card.type === 'table') && typeof onOpenStyle === 'function'
+        ? h('button', {
+          key: 'card-style',
+          type: 'button',
+          title: t(card.type === 'chart' ? 'canvas.chartPresentation' : 'canvas.tablePresentation'),
+          'aria-label': t(card.type === 'chart' ? 'canvas.chartPresentation' : 'canvas.tablePresentation'),
+          ...(card.type === 'chart' ? { 'data-xc-chart-style': card.id } : { 'data-xc-table-style': card.id }),
+          style: { ...S.btnIcon, width: '22px', height: '22px', opacity: hovered || keyboardFocused ? 1 : 0, pointerEvents: hovered || keyboardFocused ? 'auto' : 'none' },
+          onPointerDown: e => e?.stopPropagation?.(),
+          onClick: e => { e?.stopPropagation?.(); onOpenStyle(card, card.type, e) },
+        }, h(ToolIcon, { name: card.type === 'chart' ? 'profile' : 'settings', size: 14 }))
+        : null
       const header = h('div', {
         'data-xc-card-header': card.id,
         'data-xc-card-keyboard': card.id,
@@ -3341,6 +3928,7 @@ window.__ModuleLoader__.load({
               onBlur: event => commitRename(event.currentTarget.value),
             })
             : h('div', { key: 'title', style: { ...S.cardTitle, flex: '1 1 auto' }, title: card.title }, card.title),
+          ...([tableToolsButton, cardStyleButton].filter(Boolean)),
           h('button', {
             type: 'button',
             title: t('canvas.focus'),
@@ -3381,7 +3969,11 @@ window.__ModuleLoader__.load({
         })
         : null,
       header,
-      h('div', { style: S.cardBody }, h(CardBody, { card, t, theme })),
+      h('div', { style: S.cardBody }, h(CardBody, {
+        card, t, theme,
+        showTableTools: tableToolsOpen,
+        onTableFilteredChange: setTableFiltered,
+      })),
       h('div', {
         role: 'status', 'aria-live': 'polite', 'aria-atomic': true,
         'data-xc-keyboard-status': card.id,
@@ -3402,6 +3994,168 @@ window.__ModuleLoader__.load({
         },
         onPointerDown: e => startDrag(e, edge),
       })))
+    }
+
+// ── 06a-layout-presets.js ─────────────────────────────────────────────────────────
+    // ── Built-in layout presets ──────────────────────────────────────────────
+    //
+    // These presets only rewrite card layouts. Data, titles, provenance and
+    // card order stay untouched, and the server applies the result through the
+    // normal revision/history path so one undo returns to the previous canvas.
+    const LAYOUT_PRESET_IDS = ['overview', 'split', 'kpi-band', 'grid', 'compare', 'board', 'report']
+    const LAYOUT_GAP_X = 2
+    const LAYOUT_GAP_Y = 1
+
+    const layoutOrder = cards => [...cards].sort((a, b) =>
+      (a.layout?.y ?? 0) - (b.layout?.y ?? 0) || (a.layout?.x ?? 0) - (b.layout?.x ?? 0))
+
+    const layoutHeight = card => Math.max(MIN_H, Math.min(32, Math.round(card.layout?.h ?? 8)))
+
+    /** Equal columns for a row; a short last row expands to use the full width. */
+    function evenLayoutWidths (count, colBound = COLS) {
+      if (count === 1) return [{ x: 0, w: colBound }]
+      const width = Math.max(MIN_W, Math.floor((colBound - LAYOUT_GAP_X * (count - 1)) / count))
+      return Array.from({ length: count }, (_, index) => ({ x: index * (width + LAYOUT_GAP_X), w: width }))
+    }
+
+    /**
+     * KPI tiles stay compact at 24 columns when a set has four or more cards.
+     * With one to three KPIs, sharing the full row avoids a dead top-right area.
+     */
+    function kpiLayoutWidths (count, colBound = COLS, fillRow = false) {
+      const cap = fillRow ? colBound : 24
+      const width = Math.max(MIN_W, Math.min(cap, Math.floor((colBound - LAYOUT_GAP_X * (count - 1)) / count)))
+      return Array.from({ length: count }, (_, index) => ({ x: index * (width + LAYOUT_GAP_X), w: width }))
+    }
+
+    function placeLayoutRows (layouts, cards, { cols, startY, colBound = COLS, widthFor, heightFor = layoutHeight }) {
+      let y = startY
+      for (let i = 0; i < cards.length; i += cols) {
+        const row = cards.slice(i, i + cols)
+        const widths = widthFor(row.length)
+        const rowHeight = Math.max(...row.map(card => heightFor(card)))
+        row.forEach((card, index) => {
+          layouts.set(card.id, { x: widths[index].x, y, w: widths[index].w, h: rowHeight, grid_v: 5 })
+        })
+        y += rowHeight + LAYOUT_GAP_Y
+      }
+      return y
+    }
+
+    function placeKpiRows (layouts, cards, startY, colBound) {
+      if (!cards.length) return startY
+      return placeLayoutRows(layouts, cards, {
+        cols: 5, startY, colBound,
+        widthFor: count => kpiLayoutWidths(count, colBound, cards.length <= 3),
+      })
+    }
+
+    /**
+     * Return new { id, layout } entries for a preset. The input is never
+     * mutated; callers send the entries through the ordinary layout API.
+     */
+    function layoutPreset (cards, presetId, colBound = COLS) {
+      if (!LAYOUT_PRESET_IDS.includes(presetId)) throw new Error(`unknown layout preset: ${presetId}`)
+      if (!Array.isArray(cards) || cards.length === 0) return []
+      const ordered = layoutOrder(cards)
+      const layouts = new Map()
+
+      if (presetId === 'report') {
+        let y = 0
+        for (const card of ordered) {
+          const height = layoutHeight(card)
+          layouts.set(card.id, { x: 0, y, w: colBound, h: height, grid_v: 5 })
+          y += height + LAYOUT_GAP_Y
+        }
+      } else if (presetId === 'grid' || presetId === 'board') {
+        placeLayoutRows(layouts, ordered, {
+          cols: presetId === 'board' ? 3 : 2,
+          startY: 0,
+          colBound,
+          widthFor: count => evenLayoutWidths(count, colBound),
+        })
+      } else if (presetId === 'compare') {
+        if (ordered.length === 1) {
+          const card = ordered[0]
+          layouts.set(card.id, { x: 0, y: 0, w: colBound, h: layoutHeight(card), grid_v: 5 })
+        } else {
+          const columns = evenLayoutWidths(2, colBound)
+          const bottoms = [0, 0]
+          for (const card of ordered) {
+            const index = bottoms[0] <= bottoms[1] ? 0 : 1
+            const height = layoutHeight(card)
+            layouts.set(card.id, {
+              x: columns[index].x, y: bottoms[index], w: columns[index].w, h: height, grid_v: 5,
+            })
+            bottoms[index] += height + LAYOUT_GAP_Y
+          }
+        }
+      } else {
+        const kpis = ordered.filter(card => card.type === 'kpi')
+        let y = placeKpiRows(layouts, kpis, 0, colBound)
+        if (presetId === 'overview') {
+          const charts = ordered.filter(card => card.type === 'chart')
+          if (charts.length) {
+            y = placeLayoutRows(layouts, charts, {
+              cols: 2, startY: y, colBound, widthFor: count => evenLayoutWidths(count, colBound),
+            })
+          }
+          const tables = ordered.filter(card => card.type === 'table')
+          for (const card of tables) {
+            const height = layoutHeight(card)
+            layouts.set(card.id, { x: 0, y, w: colBound, h: height, grid_v: 5 })
+            y += height + LAYOUT_GAP_Y
+          }
+          const prose = ordered.filter(card => card.type === 'text' || card.type === 'code')
+          if (prose.length) {
+            y = placeLayoutRows(layouts, prose, {
+              cols: 2, startY: y, colBound, widthFor: count => evenLayoutWidths(count, colBound),
+            })
+          }
+          const others = ordered.filter(card => !layouts.has(card.id))
+          if (others.length) {
+            placeLayoutRows(layouts, others, {
+              cols: 2, startY: y, colBound, widthFor: count => evenLayoutWidths(count, colBound),
+            })
+          }
+        } else {
+          const rest = ordered.filter(card => !layouts.has(card.id))
+          if (presetId === 'kpi-band') {
+            if (rest.length) {
+              placeLayoutRows(layouts, rest, {
+                cols: 2, startY: y, colBound, widthFor: count => evenLayoutWidths(count, colBound),
+              })
+            }
+          } else if (rest.length) {
+            const main = rest.find(card => card.type === 'chart')
+              ?? rest.find(card => card.type === 'table')
+              ?? rest[0]
+            const others = rest.filter(card => card.id !== main.id)
+            const side = others.find(card => card.type === 'table')
+              ?? others.find(card => card.type === 'text' || card.type === 'code')
+              ?? others.find(card => card.type === 'chart')
+              ?? others[0]
+            if (side) {
+              const height = Math.max(layoutHeight(main), layoutHeight(side))
+              const mainWidth = Math.max(MIN_W, colBound - 34)
+              const sideWidth = colBound - mainWidth - LAYOUT_GAP_X
+              layouts.set(main.id, { x: 0, y, w: mainWidth, h: height, grid_v: 5 })
+              layouts.set(side.id, { x: mainWidth + LAYOUT_GAP_X, y, w: sideWidth, h: height, grid_v: 5 })
+              y += height + LAYOUT_GAP_Y
+              const remaining = rest.filter(card => card.id !== main.id && card.id !== side.id)
+              if (remaining.length) {
+                placeLayoutRows(layouts, remaining, {
+                  cols: 2, startY: y, colBound, widthFor: count => evenLayoutWidths(count, colBound),
+                })
+              }
+            } else {
+              layouts.set(main.id, { x: 0, y, w: colBound, h: layoutHeight(main), grid_v: 5 })
+            }
+          }
+        }
+      }
+
+      return ordered.filter(card => layouts.has(card.id)).map(card => ({ id: card.id, layout: layouts.get(card.id) }))
     }
 
 // ── 06b-trace-ui.js ─────────────────────────────────────────────────────────
@@ -3436,9 +4190,12 @@ window.__ModuleLoader__.load({
       const copyTimer = useRef(null)
       const key = JSON.stringify([canvasId, cardId])
       const text = value => value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value, null, 2)
-      const fail = (area, error) => setErrors(previous => ({ ...previous,
-        [area]: String(error?.message || '操作失败，请重试').split('\n')[0].slice(0, 180),
-      }))
+      const fail = (area, error) => {
+        if (area === 'ask' && isFollowupCancelled(error)) return
+        setErrors(previous => ({ ...previous,
+          [area]: String(error?.message || '操作失败，请重试').split('\n')[0].slice(0, 180),
+        }))
+      }
       const clearError = area => setErrors(previous => ({ ...previous, [area]: null }))
 
       async function load (nextVersion) {
@@ -3682,8 +4439,17 @@ window.__ModuleLoader__.load({
       if (input.kind === 'res') return `@结果（${input.rows ?? '?'} 行）${marker}`
       return `关于卡片「${input.title || '分析卡片'}」[xcharts:${input.ref_id}]：`
     }
-    function createFollowupBroker (openSession) {
+    function followupCancelledError () {
+      const error = new Error('已取消追问')
+      error.code = 'FOLLOWUP_CANCELLED'
+      return error
+    }
+    function isFollowupCancelled (error) {
+      return error?.code === 'FOLLOWUP_CANCELLED'
+    }
+    function createFollowupBroker (openSession, { onCancel } = {}) {
       let active = null, lastSession = null, serial = 0
+      let disposing = false
       const listeners = new Set()
       const notify = () => { for (const listener of listeners) listener() }
       const receipts = new Set()
@@ -3780,10 +4546,17 @@ window.__ModuleLoader__.load({
         cancel: () => {
           if (!active) return
           active.status = 'cancelled'
-          active.reject(new Error('已取消追问'))
+          active.reject(followupCancelledError())
+          if (!disposing) {
+            try { onCancel?.() } catch { /* a notification failure must not break cancellation */ }
+          }
           notify()
         },
-        dispose: () => { if (active && !['ready', 'cancelled'].includes(active.status)) broker.cancel(); listeners.clear() },
+        dispose: () => {
+          disposing = true
+          try { if (active && !['ready', 'cancelled'].includes(active.status)) broker.cancel() }
+          finally { disposing = false; listeners.clear() }
+        },
       }
       return broker
     }
@@ -3899,22 +4672,20 @@ window.__ModuleLoader__.load({
     /** Storage pane of the settings dialog: location, per-directory size, safe cleanups. */
     function StorageSection ({ t = key => key } = {}) {
       const [usage, setUsage] = useState(null)
-      const [error, setError] = useState('')
-      const [notice, setNotice] = useState('')
       const [busy, setBusy] = useState(false)
       const [confirm, setConfirm] = useState(null)
       const [copied, setCopied] = useState(false)
       const load = () => {
-        getStorage().then(payload => setUsage(payload)).catch(loadError => setError('读取存储信息失败：' + loadError.message))
+        getStorage().then(payload => setUsage(payload)).catch(loadError => notifyFailure('读取存储信息失败：' + loadError.message))
       }
       useEffect(() => { load() }, [])
       const run = async target => {
-        setBusy(true); setError(''); setNotice('')
+        setBusy(true)
         try {
           const payload = await cleanStorage(target)
           setUsage(payload.storage)
-          setNotice(`已清理${payload.label}，释放 ${formatStorageBytes(payload.freed_bytes)}`)
-        } catch (cleanError) { setError('清理失败：' + cleanError.message) } finally { setBusy(false) }
+          notifySuccess(`已清理${payload.label}，释放 ${formatStorageBytes(payload.freed_bytes)}`)
+        } catch (cleanError) { notifyFailure('清理失败：' + cleanError.message) } finally { setBusy(false) }
       }
       return h('div', { 'data-xc-storage': true, style: { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 } },
         h(SettingsRow, {
@@ -3951,8 +4722,6 @@ window.__ModuleLoader__.load({
               onClick: () => setConfirm(item),
             }, `清理${item.label}`)))
           : null,
-        error ? h(StatusLine, { tone: 'alert' }, error) : null,
-        notice ? h(StatusLine, { 'data-xc-storage-notice': true }, notice) : null,
         confirm
           ? h(ConfirmDialog, {
             title: `清理${confirm.label}`, tone: 'danger', confirmLabel: '清理', cancelLabel: '取消',
@@ -4001,7 +4770,7 @@ window.__ModuleLoader__.load({
       }, h('span', { style: { width: '18px', height: '18px', borderRadius: '50%', background: 'var(--dsw-alias-bg-base, #fff)', boxShadow: '0 1px 2px rgba(0,0,0,.25)' } }))
     }
 
-    function CanvasSettingsDialog ({ t, settings, error, saving, onChange, onResetZoom, changelog, onImported, onClose, exporting = false, onExport, onExportCanvasBackup, onImportCanvasBackup }) {
+    function CanvasSettingsDialog ({ t, settings, saving, onChange, onResetZoom, changelog, onImported, onClose, exporting = false, onExport, onExportCanvasBackup, onImportCanvasBackup }) {
       const [pane, setPane] = useState('display')
       const [changelogOpen, setChangelogOpen] = useState(false)
       const sections = [
@@ -4081,7 +4850,6 @@ window.__ModuleLoader__.load({
         onClick: () => setPane(section.id),
       }, section.label))),
       h('div', { style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, overflow: 'auto', padding: '12px 18px' }, 'data-xc-settings-content': pane },
-        error ? h('div', { style: { ...S.errorBox, marginBottom: '8px' }, 'data-xc-settings-error': true }, error) : null,
         pane === 'display' ? display : pane === 'backup' ? backup : pane === 'storage' ? h('div', { 'data-xc-settings-pane': 'storage' }, h(StorageSection, { t })) : about),
       changelogOpen ? h(ChangelogDialog, { data: changelog, onClose: () => setChangelogOpen(false) }) : null))
     }
@@ -4109,28 +4877,26 @@ window.__ModuleLoader__.load({
     function BackupSection ({ t = key => key, onImported }) {
       const inputRef = useRef(null)
       const [busy, setBusy] = useState(false)
-      const [notice, setNotice] = useState('')
-      const [error, setError] = useState('')
       const [confirm, setConfirm] = useState(null)
       const exportBackup = async () => {
         if (busy) return
-        setBusy(true); setError(''); setNotice('')
+        setBusy(true)
         try {
           const bundle = await getWorkspaceBackup()
           downloadWorkspaceBackup(bundle)
-          setNotice(`${t('settings.backupExported')} · ${bundle.canvas_count ?? 0} ${t('settings.backupCanvases')} · ${bundle.template_count ?? 0} ${t('settings.backupTemplates')}`)
-        } catch (exportError) { setError(`${t('settings.backupExportFailed')}：${exportError.message}`) } finally { setBusy(false) }
+          notifySuccess(`${t('settings.backupExported')} · ${bundle.canvas_count ?? 0} ${t('settings.backupCanvases')} · ${bundle.template_count ?? 0} ${t('settings.backupTemplates')}`)
+        } catch (exportError) { notifyFailure(`${t('settings.backupExportFailed')}：${exportError.message}`) } finally { setBusy(false) }
       }
       const runImport = async file => {
-        setBusy(true); setError(''); setNotice('')
+        setBusy(true)
         try {
           if (file.size > 8 * 1024 * 1024) throw new Error(t('settings.backupTooLarge'))
           const bundle = JSON.parse(await file.text())
           const result = await importWorkspaceBackup(bundle)
           const imported = result.imported.length + result.imported_templates.length
-          setNotice(`${t('settings.backupImported')} · ${result.imported.length} ${t('settings.backupCanvases')} · ${result.imported_templates.length} ${t('settings.backupTemplates')}${result.failed.length ? ` · ${result.failed.length} ${t('settings.backupSkipped')}` : ''}`)
+          notifySuccess(`${t('settings.backupImported')} · ${result.imported.length} ${t('settings.backupCanvases')} · ${result.imported_templates.length} ${t('settings.backupTemplates')}${result.failed.length ? ` · ${result.failed.length} ${t('settings.backupSkipped')}` : ''}`)
           if (imported && typeof onImported === 'function') await onImported()
-        } catch (importError) { setError(`${t('settings.backupImportFailed')}：${importError.message}`) } finally { setBusy(false) }
+        } catch (importError) { notifyFailure(`${t('settings.backupImportFailed')}：${importError.message}`) } finally { setBusy(false) }
       }
       const pickImport = () => inputRef.current?.click?.()
       const onFile = event => {
@@ -4158,8 +4924,6 @@ window.__ModuleLoader__.load({
         }),
         h(SettingsRow, { label: t('settings.backupScope'), hint: t('settings.backupNote') }),
         busy ? h(StatusLine, { children: [t('settings.backupWorking')] }) : null,
-        error ? h(StatusLine, { tone: 'alert' }, error) : null,
-        notice ? h(StatusLine, { 'data-xc-backup-notice': true }, notice) : null,
         confirm
           ? h(ConfirmDialog, {
             title: t('settings.backupImport'), tone: 'normal', confirmLabel: t('settings.backupImport'), cancelLabel: t('settings.cancel'),
@@ -4174,6 +4938,104 @@ window.__ModuleLoader__.load({
 // ── 07-canvas-workspace.js ─────────────────────────────────────────────────────────
     // ── Workspace ───────────────────────────────────────────────────────────
 
+    /** Tiny schematic of a layout: cards as translucent blocks with type names. */
+    function layoutPreviewSvg (cards, label, t, maxHeight = '120px') {
+      if (!cards.length) return null
+      const width = Math.max(96, ...cards.map(card => (card.layout?.x ?? 0) + (card.layout?.w ?? 0)))
+      const height = Math.max(20, ...cards.map(card => ((card.layout?.y ?? 0) + (card.layout?.h ?? 0)) * 2.2))
+      return h('svg', {
+        role: 'img', 'aria-label': label, viewBox: `0 0 ${width} ${height}`,
+        style: { width: '100%', maxHeight, border: '1px solid #8884' },
+      }, ...cards.map((card, index) => h('g', { key: card.id || index },
+        h('rect', {
+          x: (card.layout?.x ?? 0) + 0.3, y: (card.layout?.y ?? 0) * 2.2 + 0.3,
+          width: Math.max(0.6, (card.layout?.w ?? 0) - 0.6), height: Math.max(0.6, (card.layout?.h ?? 0) * 2.2 - 0.6),
+          fill: 'var(--dsw-alias-brand-primary, #3b82f6)', opacity: 0.15,
+        }),
+        h('text', {
+          x: (card.layout?.x ?? 0) + 1, y: (card.layout?.y ?? 0) * 2.2 + 3,
+          fontSize: 2.8, fill: 'currentColor',
+        }, t(`card.${card.type}`)))))
+    }
+
+    /** A tiny chart that changes with chartPresentationSettings, so the style
+     * menu can show what "contrast", "soft" or "print" actually mean. */
+    function styleMenuChartPreview (preset, theme) {
+      const settings = chartPresentationSettings(preset, 'normal')
+      const palette = Array.isArray(theme?.series) && theme.series.length
+        ? theme.series
+        : ['var(--dsw-alias-brand-primary, #3b82f6)', 'var(--dsw-alias-state-success, #22c55e)']
+      const first = [[8, 38], [34, 24], [60, 30], [84, 14], [112, 22]]
+      const second = [[8, 44], [34, 36], [60, 26], [84, 32], [112, 12]]
+      const line = points => points.map(([x, y]) => `${x},${y}`).join(' ')
+      const grid = settings.splitLine
+        ? [14, 24, 34].map(y => h('line', {
+          key: `grid-${y}`, x1: 8, x2: 112, y1: y, y2: y,
+          stroke: 'currentColor', strokeOpacity: settings.splitLineOpacity, strokeWidth: '0.6',
+        }))
+        : []
+      const axes = [
+        h('line', { key: 'x-axis', x1: 8, x2: 112, y1: 46, y2: 46, stroke: 'currentColor', strokeOpacity: settings.axisLineOpacity, strokeWidth: settings.axisLineWidth }),
+        h('line', { key: 'y-axis', x1: 8, x2: 8, y1: 6, y2: 46, stroke: 'currentColor', strokeOpacity: settings.axisLineOpacity, strokeWidth: settings.axisLineWidth }),
+      ]
+      const series = (points, color, dashed) => h('g', { key: `series-${color}-${dashed ? 'dash' : 'solid'}` },
+        h('polyline', {
+          points: line(points), fill: 'none', stroke: color, strokeWidth: settings.lineWidth,
+          strokeLinejoin: 'round', strokeLinecap: 'round', strokeDasharray: dashed ? '3 2' : undefined,
+        }),
+        ...points.map(([x, y], index) => h('circle', {
+          key: `${x}-${y}`, cx: x, cy: y, r: Math.max(1.2, settings.lineSymbolSize * 0.65),
+          fill: settings.symbolEmpty ? 'none' : color, stroke: color, strokeWidth: '0.8',
+        })))
+      const labels = settings.dataLabel
+        ? first.map(([x, y], index) => h('text', {
+          key: `label-${index}`, x, y: y - 4, fontSize: '5.5', textAnchor: 'middle', fill: 'currentColor', opacity: '0.8',
+        }, ['1', '2', '3', '4', '5'][index]))
+        : []
+      return h('svg', {
+        viewBox: '0 0 120 54', role: 'img', 'aria-label': preset,
+        'data-xc-style-preview': `chart:${preset}`,
+        style: { width: '100%', height: '56px', display: 'block', color: 'var(--dsw-alias-label-primary)' },
+      },
+      ...grid, ...axes,
+      h('polygon', {
+        points: `${line(first)} 112,46 8,46`, fill: palette[0], opacity: settings.areaOpacity,
+      }),
+      series(first, palette[0], false),
+      series(second, palette[1] || palette[0], settings.lineTypeCycle),
+      ...labels)
+    }
+
+    /** A real miniature table using the same border/spacing decisions as the card. */
+    function styleMenuTablePreview (style) {
+      const settings = tablePresentationSettings(style)
+      const cellBorder = settings.fullGrid ? `1px solid ${settings.borderColor}` : 'none'
+      const headerBottom = settings.fullGrid ? undefined : `1px solid ${settings.borderColor}`
+      const cellBottom = settings.fullGrid ? undefined : (settings.rowLines ? `1px solid ${settings.borderColor}` : 'none')
+      const headerStyle = {
+        border: cellBorder, borderBottom: headerBottom, padding: settings.padding,
+        fontWeight: settings.headerWeight, fontSize: settings.fontSize, textAlign: 'left',
+        background: settings.headerBackground || undefined, whiteSpace: 'nowrap',
+      }
+      const cellStyle = {
+        border: cellBorder, borderBottom: cellBottom, padding: settings.padding,
+        fontSize: settings.fontSize, whiteSpace: 'nowrap',
+      }
+      const rows = [
+        ['区域', '收入', '同比'],
+        ['华东', '128', '12%'],
+        ['华南', '96', '8%'],
+      ]
+      return h('table', {
+        'data-xc-style-preview': `table:${style}`,
+        style: { width: '100%', borderCollapse: 'collapse', tableLayout: 'auto', color: 'var(--dsw-alias-label-primary)' },
+      },
+      h('thead', null, h('tr', null, ...rows[0].map((text, index) => h('th', { key: index, style: headerStyle }, text)))),
+      h('tbody', null, ...rows.slice(1).map((row, rowIndex) => h('tr', {
+        key: rowIndex, style: settings.zebraBackground && rowIndex % 2 === 1 ? { background: settings.zebraBackground } : undefined,
+      }, ...row.map((text, index) => h('td', { key: index, style: cellStyle }, text))))))
+    }
+
     function CanvasWorkspace (props) {
       const t = makeT(props?.locale)
       const assetApi = useCallback((path, options) => localAssetApi(path, options, t), [t])
@@ -4182,11 +5044,7 @@ window.__ModuleLoader__.load({
       const [selectedId, setSelectedId] = useState(null)
       const [canvas, setCanvas] = useState(null)
       const [status, setStatus] = useState('loading') // loading | ready | error
-      const [error, setError] = useState(null)
-      // One status strip for every operation result (copy, delete, rename): a
-      // single polite line that clears itself. Never a stack of toasts, never a
-      // modal for something the undo stack already covers.
-      const [notice, setNotice] = useState('')
+      const [loadError, setLoadError] = useState(null)
       // Dialog state. Both are plain descriptors — the workspace owns the
       // wording and the action, the components own the chrome.
       const [confirmState, setConfirmState] = useState(null)
@@ -4224,6 +5082,7 @@ window.__ModuleLoader__.load({
       const [exporting, setExporting] = useState(false)
       const [appearanceVersion, setAppearanceVersion] = useState(0)
       const [groupPreview, setGroupPreview] = useState(null)
+      const [quickLayoutOpen, setQuickLayoutOpen] = useState(false)
       const [templatesOpen, setTemplatesOpen] = useState(false)
       const [templates, setTemplates] = useState([])
       const [templatePreview, setTemplatePreview] = useState(null)
@@ -4299,7 +5158,7 @@ window.__ModuleLoader__.load({
         if (next.has(id)) next.delete(id); else next.add(id)
         return next
       }), [])
-      useEffect(() => { setFocusId(null); setSearchOpen(false); setSettingsOpen(false); setZoom(1); setGroupPreview(null) }, [canvas?.id])
+      useEffect(() => { setFocusId(null); setSearchOpen(false); setSettingsOpen(false); setZoom(1); setGroupPreview(null); setQuickLayoutOpen(false) }, [canvas?.id])
       useEffect(() => { if (!settings.snap) setSnapLines(null) }, [settings.snap])
       useEffect(() => {
         if (typeof MutationObserver !== 'function' || !document.documentElement) return
@@ -4311,13 +5170,6 @@ window.__ModuleLoader__.load({
         const available = new Set((canvas?.cards || []).map(c => c.id))
         setSelection(previous => [...previous].some(id => !available.has(id)) ? new Set([...previous].filter(id => available.has(id))) : previous)
       }, [canvas?.cards])
-      // A status line is feedback, not a log: it retires itself.
-      useEffect(() => {
-        if (!notice || typeof setTimeout !== 'function') return
-        const timer = setTimeout(() => setNotice(''), 8000)
-        return () => clearTimeout(timer)
-      }, [notice])
-
       // The theme resolves on every render of the workspace: the chrome always
       // follows the host's own light/dark decision, and the --dsw-* tokens are
       // read from the mounted board (or its ancestors) because the shell defines
@@ -4452,7 +5304,7 @@ window.__ModuleLoader__.load({
             if (!cancelled) setStatus('ready')
           } catch (e) {
             if (!cancelled) {
-              setError(e.message)
+              setLoadError(e.message)
               setStatus('error')
             }
           }
@@ -4513,7 +5365,7 @@ window.__ModuleLoader__.load({
         try {
           await loadCanvas(id)
         } catch (e) {
-          setError(e.message)
+          setLoadError(e.message)
           setStatus('error')
         }
       }, [loadCanvas])
@@ -4553,12 +5405,12 @@ window.__ModuleLoader__.load({
                 return
               } catch (retryError) {
                 setSaveState('failed')
-                setError(retryError.message)
+                notifyFailure(retryError.message)
                 return
               }
             }
             setSaveState('failed')
-            setError(e.message)
+            notifyFailure(e.message)
             try { await loadCanvas(canvasId) } catch { /* keep the old view */ }
           }
         }
@@ -4585,7 +5437,7 @@ window.__ModuleLoader__.load({
           await onSelect(created.canvas_id)
           setRenamingCanvas({ id: created.canvas_id, created: true })
         } catch (e) {
-          setError(e.message)
+          notifyFailure(e.message)
         } finally { creatingRef.current = false }
       }, [onSelect, reloadList, t])
 
@@ -4605,8 +5457,8 @@ window.__ModuleLoader__.load({
           } else if (!list.some(item => item.id === selectedId)) {
             setSelectedId(list[0]?.id ?? null)
           }
-          setNotice(t('canvas.renamedCanvas'))
-        } catch (e) { setError(e.message) }
+          notifySuccess(t('canvas.renamedCanvas'))
+        } catch (e) { notifyFailure(e.message) }
       }, [canvases, canvas?.id, selectedId, reloadList, loadCanvas, t])
 
       const cancelCanvasRename = useCallback(async () => {
@@ -4618,14 +5470,13 @@ window.__ModuleLoader__.load({
           const list = await reloadList()
           if (list.length > 0) await onSelect(list[0].id)
           else { setCanvas(null); setSelectedId(null) }
-        } catch (e) { setError(e.message) }
+        } catch (e) { notifyFailure(e.message) }
       }, [renamingCanvas, reloadList, onSelect])
 
       const onCreateExample = useCallback(async () => {
         if (addingExample) return
         setAddingExample(true)
         setSaveState('saving')
-        setError(null)
         try {
           const created = await createExampleCanvas(t)
           await reloadList()
@@ -4633,7 +5484,7 @@ window.__ModuleLoader__.load({
           setSaveState('saved')
         } catch (e) {
           setSaveState('failed')
-          setError(e.message)
+          notifyFailure(e.message)
         } finally {
           setAddingExample(false)
         }
@@ -4646,7 +5497,7 @@ window.__ModuleLoader__.load({
           if (list.length > 0) await onSelect(list[0].id)
           else { setCanvas(null); setSelectedId(null) }
         } catch (e) {
-          setError(e.message)
+          notifyFailure(e.message)
         }
       }, [onSelect, reloadList])
 
@@ -4710,7 +5561,8 @@ window.__ModuleLoader__.load({
         } catch (e) {
           setSaveState('failed')
           // Expected no-op: tell the user gently instead of a red box.
-          setError(e?.payload?.code === 'NOTHING_TO_UNDO' ? t('canvas.nothingToUndo') : e.message)
+          if (e?.payload?.code === 'NOTHING_TO_UNDO') notifyUser(t('canvas.nothingToUndo'), { tone: 'info' })
+          else notifyFailure(e.message)
         }
       }, [canvas, withCurrentRevision, t])
 
@@ -4722,7 +5574,8 @@ window.__ModuleLoader__.load({
           setSaveState('saved')
         } catch (e) {
           setSaveState('failed')
-          setError(e?.payload?.code === 'NOTHING_TO_REDO' ? t('canvas.nothingToRedo') : e.message)
+          if (e?.payload?.code === 'NOTHING_TO_REDO') notifyUser(t('canvas.nothingToRedo'), { tone: 'info' })
+          else notifyFailure(e.message)
         }
       }, [canvas, withCurrentRevision, t])
 
@@ -4734,7 +5587,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const onKey = event => {
           if (status !== 'ready' || !canvas) return
-          if (settingsOpen || focusId || searchOpen || templatesOpen || !workspaceRef.current?.contains?.(document.activeElement)) return
+          if (settingsOpen || focusId || searchOpen || templatesOpen || quickLayoutOpen || !workspaceRef.current?.contains?.(document.activeElement)) return
           const ctrl = event.ctrlKey || event.metaKey
           const key = event.key.toLowerCase()
           // The list toggle advertises Ctrl+Alt+B in `aria-keyshortcuts`, so it
@@ -4755,19 +5608,18 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-      }, [status, canvas, onUndo, onRedo, settingsOpen, focusId, searchOpen, templatesOpen])
+      }, [status, canvas, onUndo, onRedo, settingsOpen, focusId, searchOpen, templatesOpen, quickLayoutOpen])
 
       const runExportBackup = useCallback(async () => {
         if (!canvas || exporting) return
         setExporting(true)
-        setError(null)
         try {
           await commitChain.current
           const backup = await assetApi(`/canvases/${canvas.id}/backup`)
           const latest = backup.canvas
           const content = JSON.stringify(backup, null, 2)
           if (new Blob([content]).size > 8 * 1024 * 1024) {
-            setError(t('canvas.backupExportTooLarge'))
+            notifyFailure(t('canvas.backupExportTooLarge'))
             return
           }
           const safeName = String(latest.name || 'canvas').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80)
@@ -4777,7 +5629,7 @@ window.__ModuleLoader__.load({
             type: 'application/json;charset=utf-8',
           })
         } catch (e) {
-          setError(`${t('canvas.exportFailed')}: ${e.message}`)
+          notifyFailure(`${t('canvas.exportFailed')}: ${e.message}`)
         } finally {
           setExporting(false)
         }
@@ -4798,7 +5650,6 @@ window.__ModuleLoader__.load({
       const runImportBackup = useCallback(async file => {
         if (importLock.current) return
         importLock.current = true
-        setError(null)
         try {
           if (file.size > 8 * 1024 * 1024) throw new Error(t('canvas.backupTooLarge'))
           const backup = JSON.parse(await file.text())
@@ -4806,7 +5657,7 @@ window.__ModuleLoader__.load({
           await reloadList()
           await onSelect(result.canvas_id)
         } catch (e) {
-          setError(`${t('canvas.backupImportFailed')}: ${e.message}`)
+          notifyFailure(`${t('canvas.backupImportFailed')}: ${e.message}`)
         } finally { importLock.current = false }
       }, [onSelect, reloadList, t])
 
@@ -4830,11 +5681,12 @@ window.__ModuleLoader__.load({
       const templateAction = useCallback(async action => {
         if (templateLock.current) return
         templateLock.current = true
-        setTemplateBusy(true); setError(null)
-        try { await action() } catch (error) { setError(error.message) }
+        setTemplateBusy(true)
+        try { await action() } catch (error) { notifyFailure(error.message) }
         finally { templateLock.current = false; setTemplateBusy(false) }
       }, [])
       const openTemplates = useCallback(() => {
+        setQuickLayoutOpen(false)
         setTemplatesOpen(true); setTemplatePreview(null)
         return templateAction(refreshTemplates)
       }, [templateAction, refreshTemplates])
@@ -4897,12 +5749,11 @@ window.__ModuleLoader__.load({
       const onExport = useCallback(async format => {
         if (!canvas || exporting) return
         setExporting(true)
-        setError(null)
         try {
           const artifacts = await exportArtifacts(canvas, themeObj, format === 'html' ? 'html' : 'png', boardWidth)
           for (const artifact of artifacts) downloadArtifact(artifact)
         } catch (e) {
-          setError(`${t('canvas.exportFailed')}: ${e.message}`)
+          notifyFailure(`${t('canvas.exportFailed')}: ${e.message}`)
         } finally { setExporting(false) }
       }, [canvas, t, themeObj, exporting, boardWidth])
 
@@ -4914,7 +5765,7 @@ window.__ModuleLoader__.load({
           setSaveState('saved')
         } catch (e) {
           setSaveState('failed')
-          setError(e.message)
+          notifyFailure(e.message)
         }
       }, [canvas, withCurrentRevision])
 
@@ -4929,10 +5780,35 @@ window.__ModuleLoader__.load({
           return true
         } catch (e) {
           setSaveState('failed')
-          setError(e.message)
+          notifyFailure(e.message)
           return false
         }
       }, [withCurrentRevision, reloadList])
+
+      const openStyleMenu = useCallback((kind, card, x, y) => {
+        if (!canvas || (kind === 'chart' && card.type !== 'chart') || (kind === 'table' && card.type !== 'table')) return
+        const config = kind === 'chart'
+          ? { ids: CHART_STYLE_IDS, field: 'chart_style', prefix: 'chartStyle', label: 'canvas.chartPresentation' }
+          : { ids: TABLE_STYLE_IDS, field: 'table_style', prefix: 'tableStyle', label: 'canvas.tablePresentation' }
+        const current = card[config.field] || 'auto'
+        setMenu({
+          x, y, ariaLabel: t(config.label),
+          initialActiveId: `${kind}-style-${current}`,
+          items: config.ids.map(id => ({
+            id: `${kind}-style-${id}`,
+            text: t(`${config.prefix}.${id}`),
+            hint: id === current
+              ? `${t(`${config.prefix}.${id}Hint`)} · ${t(`${config.prefix}.current`)}`
+              : t(`${config.prefix}.${id}Hint`),
+            preview: kind === 'chart' ? styleMenuChartPreview(id, themeObj) : styleMenuTablePreview(id),
+            data: { [`data-xc-${kind}-style-option`]: id },
+            onSelect: () => {
+              if (id === current) return undefined
+              return withSaving(rev => patchCard(canvas.id, card.id, { [config.field]: id }, rev))
+            },
+          })),
+        })
+      }, [canvas, t, withSaving, themeObj])
 
       const setTheme = useCallback(next => {
         return withSaving(rev => api(`/canvases/${canvas.id}`, { method: 'PATCH', body: JSON.stringify({ theme: next, expected_revision: rev }) }))
@@ -4957,7 +5833,7 @@ window.__ModuleLoader__.load({
       // does not ask — it reports, and names the way back.
       const onDeleteCard = useCallback(async card => {
         if (await withSaving(rev => deleteCard(canvas.id, card.id, rev))) {
-          setNotice(t('canvas.deletedCards').replace('{n}', '1'))
+          notifySuccess(t('canvas.deletedCards').replace('{n}', '1'))
         }
       }, [canvas, withSaving, t])
 
@@ -4971,15 +5847,14 @@ window.__ModuleLoader__.load({
         const text = [source.dataset && `dataset: ${source.dataset}`, source.query && `query: ${source.query}`, source.note && `note: ${source.note}`]
           .filter(Boolean).join('\n')
         if (!text) return
-        setNotice('')
         try {
           if (typeof navigator === 'undefined' || typeof navigator.clipboard?.writeText !== 'function') {
             throw new Error('Clipboard API unavailable')
           }
           await navigator.clipboard.writeText(text)
-          setNotice(t('card.copySourceSuccess'))
+          notifySuccess(t('card.copySourceSuccess'))
         } catch {
-          setNotice(t('card.copySourceFailed'))
+          notifyFailure(t('card.copySourceFailed'))
         }
       }, [t])
 
@@ -4992,7 +5867,7 @@ window.__ModuleLoader__.load({
           const chosen = canvas.cards.filter(c => selection.has(c.id))
           const layouts = alignGroup(chosen, mode)
           return withSaving(rev => batchCards(canvas.id, { operation: 'layout', card_ids: chosen.map(c => c.id), layouts }, rev))
-        } catch (error) { setError(error.message) }
+        } catch (error) { notifyFailure(error.message) }
       }, [canvas, selection, withSaving])
       const fitAll = useCallback(() => {
         if (!canvas?.cards.length || !boardRef.current) { setZoom(1); return }
@@ -5001,10 +5876,27 @@ window.__ModuleLoader__.load({
         const height = maxRow(canvas.cards) * rowPitch + 20
         setZoom(Math.min(1, Math.max(1, boardRef.current.clientWidth - 16) / width, Math.max(1, boardRef.current.clientHeight - 16) / height))
       }, [canvas, boardWidth])
+      const applyLayoutPreset = useCallback(async presetId => {
+        if (!canvas || !Array.isArray(canvas.cards) || !canvas.cards.length || templateBusy || templateLock.current) return
+        const entries = layoutPreset(canvas.cards, presetId)
+        if (!entries.length) return
+        const layoutMap = Object.fromEntries(entries.map(entry => [entry.id, entry.layout]))
+        templateLock.current = true
+        setTemplateBusy(true)
+        try {
+          const applied = await withSaving(rev => saveLayout(canvas.id, layoutMap, rev, false))
+          if (!applied) return
+          setQuickLayoutOpen(false)
+          notifySuccess(t('canvas.layoutPresetApplied').replace('{name}', t(`layoutPreset.${presetId}`)))
+        } finally {
+          templateLock.current = false
+          setTemplateBusy(false)
+        }
+      }, [canvas, templateBusy, t, withSaving])
       useEffect(() => {
         const id = props.preferredCardId
         if (!id || !canvas || canvas.id !== props.preferredCanvasId) return
-        if (!canvas.cards.some(card => card.id === id)) { setError('目标卡片已不存在'); return }
+        if (!canvas.cards.some(card => card.id === id)) { notifyFailure('目标卡片已不存在'); return }
         if (props.preferredVersionId) setSourceCard({ id, traceVersionId: props.preferredVersionId })
         const frame = requestAnimationFrame(() => boardInnerRef.current?.querySelector?.(`[data-xc-card="${id}"]`)?.scrollIntoView?.({ block: 'center', inline: 'center' }))
         return () => cancelAnimationFrame(frame)
@@ -5047,6 +5939,11 @@ window.__ModuleLoader__.load({
           { id: 'focus', text: t('canvas.focus'), iconName: 'expand', onSelect: () => setFocusId(card.id) },
           { id: 'rename', text: t('card.rename'), iconName: 'pencil', onSelect: () => startRenameCard(card.id) },
           { id: 'duplicate', text: t('card.duplicate'), iconName: 'copy', onSelect: () => onDuplicateCard(card) },
+          ...(card.type === 'chart'
+            ? [{ id: 'chart-presentation', text: `${t('canvas.chartPresentation')}…`, iconName: 'profile', data: { 'data-xc-chart-style-menu': card.id }, onSelect: () => openStyleMenu('chart', card, x, y) }]
+            : card.type === 'table'
+              ? [{ id: 'table-presentation', text: `${t('canvas.tablePresentation')}…`, iconName: 'settings', data: { 'data-xc-table-style-menu': card.id }, onSelect: () => openStyleMenu('table', card, x, y) }]
+              : []),
           { separator: true },
           {
             id: 'source-details',
@@ -5058,7 +5955,9 @@ window.__ModuleLoader__.load({
           {
             id: 'ask-card', text: '追问', iconName: 'open',
             disabled: typeof props.onAsk !== 'function',
-            onSelect: () => props.onAsk({ canvas_id: canvas.id, card_id: card.id, version_id: card.data_version_id, title: card.title }).catch(error => setError(error.message)),
+            onSelect: () => props.onAsk({ canvas_id: canvas.id, card_id: card.id, version_id: card.data_version_id, title: card.title }).catch(error => {
+              if (!isFollowupCancelled(error)) notifyFailure(error.message)
+            }),
           },
           {
             id: 'toggle-header',
@@ -5071,7 +5970,7 @@ window.__ModuleLoader__.load({
         ].filter(item => !item.disabled || item.separator)
 
         setMenu({ x, y, items })
-      }, [t, startRenameCard, onDuplicateCard, onDeleteCard, onToggleHeader, canvas, props.onAsk])
+      }, [t, startRenameCard, onDuplicateCard, onDeleteCard, onToggleHeader, canvas, props.onAsk, openStyleMenu])
 
       const closeMenu = useCallback(() => setMenu(null), [])
       const closeSourceDialog = useCallback(() => setSourceCard(null), [])
@@ -5165,30 +6064,81 @@ window.__ModuleLoader__.load({
           setSelection(new Set())
           setSaveState('saved')
           await reloadList()
-          setNotice(t('canvas.deletedCards').replace('{n}', String(count)))
+          notifySuccess(t('canvas.deletedCards').replace('{n}', String(count)))
         } catch (e) {
           setSaveState('failed')
-          setError(e.message)
+          notifyFailure(e.message)
         }
       }, [canvas, selection, withCurrentRevision, reloadList, t])
 
-      const templateDialog = templatesOpen ? h(Dialog, { title: t('canvas.templates'), onClose: closeTemplates, closeLabel: t('canvas.close') },
-          error ? h('div', { style: S.errorBox }, error) : null,
-          h('p', { style: S.mutedSmall }, t('canvas.templateNote')),
-          h('button', { type: 'button', style: S.btn, disabled: templateBusy || !canvas, 'data-xc-template-save': true, onClick: saveTemplate }, t('canvas.saveTemplate')),
-          templateBusy ? h('p', { style: S.muted }, t('canvas.loading')) : null,
-          templates.length ? templates.map(template => h('button', { key: template.id, type: 'button', style: { ...S.btn, flexShrink: 0, justifyContent: 'flex-start' }, disabled: templateBusy,
-            'data-xc-template-item': template.id, onClick: () => previewTemplate(template.id) }, `${template.name} · ${template.card_count}`)) : h('p', { style: S.muted }, t('canvas.templateEmpty')),
-          templatePreview ? h('div', { 'data-xc-template-preview': templatePreview.id },
-            h('h3', null, templatePreview.name),
-            h('svg', { role: 'img', 'aria-label': t('canvas.templatePreview'), viewBox: `0 0 ${Math.max(96, ...templatePreview.cards.map(c => c.layout.x + c.layout.w))} ${Math.max(20, ...templatePreview.cards.map(c => (c.layout.y + c.layout.h) * 2.2))}`,
-              style: { width: '100%', maxHeight: '220px', border: '1px solid #8884' } },
-              ...templatePreview.cards.map((c, i) => h('g', { key: i },
-                h('rect', { x: c.layout.x + 0.3, y: c.layout.y * 2.2 + 0.3, width: c.layout.w - 0.6, height: c.layout.h * 2.2 - 0.6, fill: 'var(--dsw-alias-brand-primary, #3b82f6)', opacity: 0.15 }),
-                h('text', { x: c.layout.x + 1, y: c.layout.y * 2.2 + 3, fontSize: 2.8, fill: 'currentColor' }, t(`card.${c.type}`))))),
-            h('button', { type: 'button', style: S.btnPrimary, disabled: templateBusy, 'data-xc-template-clone': true, onClick: cloneTemplate }, t('canvas.templateClone')),
-            h('button', { type: 'button', style: S.btn, disabled: templateBusy, 'data-xc-template-rename': true, onClick: renameTemplate }, t('card.rename')),
-            h('button', { type: 'button', style: S.btn, disabled: templateBusy, 'data-xc-template-delete': true, onClick: deleteTemplate }, t('canvas.templateDelete'))) : null) : null
+      const templateCurrentCards = canvas?.cards || []
+      const templateCardById = new Map(templateCurrentCards.map(card => [card.id, card]))
+      const presetPreviews = quickLayoutOpen && templateCurrentCards.length
+        ? LAYOUT_PRESET_IDS.map(id => ({
+          id,
+          cards: layoutPreset(templateCurrentCards, id).flatMap(entry => {
+            const card = templateCardById.get(entry.id)
+            return card ? [{ ...card, layout: entry.layout }] : []
+          }),
+        }))
+        : []
+      const quickLayoutDialog = quickLayoutOpen ? h(Dialog, {
+        title: t('canvas.quickLayout'), onClose: () => setQuickLayoutOpen(false), closeLabel: t('canvas.close'),
+        width: 'min(760px, 94vw)', initialFocus: '[data-xc-layout-preset]',
+        footer: [
+          h('button', { type: 'button', style: S.btn, disabled: templateBusy || !templateCurrentCards.length,
+            'data-xc-quick-arrange': true, onClick: () => { setQuickLayoutOpen(false); onArrange() } }, t('canvas.arrange')),
+          h('button', { type: 'button', style: S.btn, 'data-xc-open-templates': true, onClick: openTemplates }, t('canvas.myTemplates')),
+        ],
+      },
+        h('div', { 'data-xc-quick-layout': true, style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+          templateCurrentCards.length
+            ? h('p', { 'data-xc-quick-layout-scope': true, style: { ...S.muted, margin: 0, fontSize: '13px' } },
+              t('canvas.quickLayoutNote').replace('{n}', String(templateCurrentCards.length)))
+            : null,
+          selection.size
+            ? h('p', { 'data-xc-quick-layout-selection': true, style: { ...S.mutedSmall, margin: 0 } },
+              t('canvas.quickLayoutSelection').replace('{selected}', String(selection.size)).replace('{n}', String(templateCurrentCards.length)))
+            : null,
+          templateCurrentCards.length ? h('p', { style: { ...S.mutedSmall, margin: 0 } }, t('canvas.layoutPresetsHint')) : null,
+          templateCurrentCards.length
+            ? h('div', { 'data-xc-layout-presets': true, style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '8px' } },
+              ...presetPreviews.map(preview => h('button', {
+                key: preview.id,
+                type: 'button',
+                'data-xc-layout-preset': preview.id,
+                disabled: templateBusy,
+                onClick: () => applyLayoutPreset(preview.id),
+                style: {
+                  ...S.btn, height: 'auto', padding: '8px', display: 'flex', flexDirection: 'column',
+                  alignItems: 'stretch', gap: '4px', whiteSpace: 'normal', textAlign: 'left',
+                  cursor: templateBusy ? 'default' : 'pointer',
+                },
+              },
+              h('span', { style: { ...S.row, justifyContent: 'space-between' } },
+                h('strong', null, t(`layoutPreset.${preview.id}`)),
+                h('span', { style: S.mutedSmall }, t('canvas.applyLayout'))),
+              h('span', { style: { ...S.mutedSmall, lineHeight: '1.5' } }, t(`layoutPreset.${preview.id}Hint`)),
+              layoutPreviewSvg(preview.cards, t('canvas.layoutPresetPreview'), t, '90px'))))
+            : h('p', { style: S.muted }, t('canvas.layoutPresetsEmpty')),
+          templateBusy ? h('p', { style: S.muted }, t('canvas.loading')) : null)) : null
+      const templateDialog = templatesOpen ? h(Dialog, {
+        title: t('canvas.templates'), onClose: closeTemplates, closeLabel: t('canvas.close'),
+        width: 'min(680px, 94vw)',
+      },
+          h('div', { 'data-xc-template-dialog': true, style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
+            h('div', { style: S.row },
+              h('button', { type: 'button', style: S.btn, disabled: templateBusy || !canvas, 'data-xc-template-save': true, onClick: saveTemplate }, t('canvas.saveTemplate'))),
+            h('p', { style: S.mutedSmall }, t('canvas.templateNote')),
+            templateBusy ? h('p', { style: S.muted }, t('canvas.loading')) : null,
+            templates.length ? templates.map(template => h('button', { key: template.id, type: 'button', style: { ...S.btn, flexShrink: 0, justifyContent: 'flex-start' }, disabled: templateBusy,
+              'data-xc-template-item': template.id, onClick: () => previewTemplate(template.id) }, `${template.name} · ${template.card_count}`)) : h('p', { style: S.muted }, t('canvas.templateEmpty')),
+            templatePreview ? h('div', { 'data-xc-template-preview': templatePreview.id },
+              h('h3', null, templatePreview.name),
+              layoutPreviewSvg(templatePreview.cards, t('canvas.templatePreview'), t, '220px'),
+              h('button', { type: 'button', style: S.btnPrimary, disabled: templateBusy, 'data-xc-template-clone': true, onClick: cloneTemplate }, t('canvas.templateClone')),
+              h('button', { type: 'button', style: S.btn, disabled: templateBusy, 'data-xc-template-rename': true, onClick: renameTemplate }, t('card.rename')),
+              h('button', { type: 'button', style: S.btn, disabled: templateBusy, 'data-xc-template-delete': true, onClick: deleteTemplate }, t('canvas.templateDelete'))) : null)) : null
 
       const draftPreviewContent = card => {
         if (card.type === 'chart') {
@@ -5273,7 +6223,7 @@ window.__ModuleLoader__.load({
       if (status === 'loading') return h('div', { style: S.muted }, t('canvas.loading'))
       if (status === 'error') {
         return h('div', null,
-          h('div', { style: S.errorBox }, `${t('canvas.error')}: ${error}`),
+          h('div', { style: S.errorBox }, `${t('canvas.error')}: ${loadError}`),
           h('button', { type: 'button', style: { ...S.btn, marginTop: '8px' }, onClick: () => window.location.reload() }, t('canvas.retry')))
       }
 
@@ -5296,7 +6246,6 @@ window.__ModuleLoader__.load({
             emptyLabel: t('canvas.notEmpty'), onSubmit: promptState.onSubmit, onCancel: () => setPromptState(null),
           }) : null,
           pendingDraftPanel,
-          error ? h('div', { style: { ...S.errorBox, margin: 0, padding: '6px 16px', borderRadius: 0, flex: '0 0 auto' } }, error) : null,
           h('div', { style: { ...S.board, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '1 1 auto' } },
             h('div', { style: { textAlign: 'center', maxWidth: '420px' } },
               h('div', { style: { ...S.muted, marginBottom: '8px' } }, t('canvas.noCanvas')),
@@ -5469,26 +6418,20 @@ window.__ModuleLoader__.load({
         })
         : null
 
-      // Layout is one labelled menu instead of two cryptic icons (the old grid
-      // meant "tidy" and the old split-panel glyph meant both template and HTML).
-      const layoutMenuItems = [
-        { id: 'arrange-menu', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
-          text: t('canvas.arrange'), onSelect: onArrange },
-        { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
-          text: t('canvas.templates'), onSelect: openTemplates },
-      ]
-      const openLayoutMenu = event => {
-        const rect = event?.currentTarget?.getBoundingClientRect?.() || { left: 8, bottom: 40 }
-        setMenu({ kind: 'layout', x: Math.max(8, rect.left), y: rect.bottom + 4, items: layoutMenuItems })
-      }
+      // Layout opens the quick arrangement chooser. Custom templates used to
+      // create another canvas live behind its explicit "My templates" action,
+      // so one click can no longer mean either "rearrange this canvas" or
+      // "create a new canvas" depending on which card was clicked.
 
       // The ⋯ menu mirrors whatever folded, so the two can never drift: each
       // entry is emitted only when its inline counterpart is absent.
       const overflowGroups = [
         [
+          !inline.has('layout') && { id: 'quick-layout-menu', data: { 'data-xc-quick-layout-menu': true }, iconName: 'layout',
+            text: t('canvas.quickLayout'), onSelect: () => setQuickLayoutOpen(true) },
           !inline.has('layout') && { id: 'arrange-menu', data: { 'data-xc-arrange-menu': true }, iconName: 'arrange',
             text: t('canvas.arrange'), onSelect: onArrange },
-          !inline.has('layout') && { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'layout',
+          !inline.has('layout') && { id: 'templates-menu', data: { 'data-xc-templates-menu': true }, iconName: 'archive',
             text: t('canvas.templates'), onSelect: openTemplates },
         ],
         [
@@ -5529,8 +6472,8 @@ window.__ModuleLoader__.load({
       inline.has('redo') ? h(IconButton, { title: `${t('canvas.redo')} (Ctrl+Shift+Z)`, onClick: onRedo, buttonProps: { 'data-xc-redo': 'true' } }, h(ToolIcon, { name: 'redo' })) : null,
       (inline.has('undo') || inline.has('redo')) && (inline.has('layout') || inline.has('search') || inline.has('zoom') || inline.has('fit')) ? h('span', { 'data-xc-toolbar-sep': 'view', style: S.toolbarSep }) : null,
       inline.has('layout') ? h(ToolbarButton, {
-        icon: 'layout', label: t('canvas.layout'), title: t('canvas.layoutHint'), trailing: true, onClick: openLayoutMenu,
-        buttonProps: { 'data-xc-layout': true, 'aria-haspopup': 'menu', 'aria-expanded': menu?.kind === 'layout' ? 'true' : 'false' },
+        icon: 'layout', label: t('canvas.layout'), title: t('canvas.layoutHint'), onClick: () => setQuickLayoutOpen(true),
+        buttonProps: { 'data-xc-layout': true, 'aria-haspopup': 'dialog', 'aria-expanded': quickLayoutOpen ? 'true' : 'false' },
       }) : null,
       inline.has('search') ? h(IconButton, { title: t('canvas.search'), onClick: () => { setSearchQuery(''); setSearchOpen(true) }, buttonProps: { 'data-xc-search': 'true' } }, h(ToolIcon, { name: 'search' })) : null,
       inline.has('zoom') ? zoomSelect : null,
@@ -5610,6 +6553,10 @@ window.__ModuleLoader__.load({
           group: selection.has(card.id) ? canvas.cards.filter(c => selection.has(c.id)) : [],
           override: groupPreview?.[card.id], onGroupPreview: setGroupPreview,
           onToggleSelect: toggleSelection, onFocus: setFocusId,
+          onOpenStyle: (card, kind, event) => {
+            const rect = event?.currentTarget?.getBoundingClientRect?.()
+            openStyleMenu(kind, card, rect?.left ?? 0, (rect?.bottom ?? 0) + 4)
+          },
           t,
           theme: themeObj,
           selected: selection.has(card.id),
@@ -5730,7 +6677,7 @@ window.__ModuleLoader__.load({
         onOpenCanvas: props.onOpenCanvas, onOpenDatasource: props.onOpenDatasource, onOpenSession: props.onOpenSession,
         onCardUpdated: async () => {
           await loadCanvas(canvas.id)
-          setNotice('卡片已更新为新的计算结果。')
+          notifySuccess('卡片已更新为新的计算结果。')
         },
         onAsk: props.onAsk ? async input => { await props.onAsk(input); closeSourceDialog() } : undefined,
       }) : null
@@ -5748,16 +6695,15 @@ window.__ModuleLoader__.load({
         h('style', null, XC_UI_CSS),
         backupPicker,
         sourceDialog,
-        // Header first, then the page-level banners, then the split — the exact
-        // order the datasource page uses.
+        // Header first, then the split — operation feedback lives in the one
+        // global notification surface, never in a second page-level banner.
         toolbar,
-        error ? h(StatusLine, { tone: 'alert', style: { borderRadius: 0, margin: 0 } }, error) : null,
-        notice ? h(StatusLine, { 'data-xc-notice': true }, notice) : null,
         pendingDraftPanel,
         h('div', { style: S.split, 'data-xc-split': true, 'data-xc-workspace-row': true }, listPane, boardPane),
+        quickLayoutDialog,
         templateDialog,
         settingsOpen ? h(CanvasSettingsDialog, {
-          t, settings, error, saving: saveState === 'saving',
+          t, settings, saving: saveState === 'saving',
           onChange: changeSetting, onResetZoom: () => setZoom(1), changelog, onImported: reloadList, onClose: closeSettings,
           exporting, onExport, onExportCanvasBackup: onExportBackup, onImportCanvasBackup: openBackupPicker,
         }) : null,
@@ -5803,7 +6749,10 @@ window.__ModuleLoader__.load({
           onSubmit: promptState.onSubmit,
           onCancel: () => setPromptState(null),
         }) : null,
-        menu ? h(ContextMenu, { x: menu.x, y: menu.y, items: menu.items, onClose: closeMenu }) : null)
+        menu ? h(ContextMenu, {
+          x: menu.x, y: menu.y, items: menu.items, onClose: closeMenu,
+          initialActiveId: menu.initialActiveId, ariaLabel: menu.ariaLabel,
+        }) : null)
     }
 
     /** Tallest card bottom, in rows — used to size the scrollable board. */
@@ -6213,7 +7162,7 @@ window.__ModuleLoader__.load({
           setCopiedTip('已复制 ' + list.length + ' 行')
         } catch (error) {
           const text = '复制失败：' + (error?.message || '未知原因')
-          setCopiedTip(text); onNotify?.(text, 'alert')
+          setCopiedTip(text); onNotify?.(text, { tone: 'error', persistent: true })
         } finally { if (typeof setTimeout === 'function') setTimeout(() => setCopiedTip(''), 3000) }
       }
       const exportAll = async () => {
@@ -6237,7 +7186,7 @@ window.__ModuleLoader__.load({
           let copied = false
           try { await navigator.clipboard.writeText(csvOfRows(list)); copied = list.length > 0 } catch { /* ignore */ }
           const text = '导出失败：' + (error?.message || '未知原因') + (copied ? '（CSV 已复制到剪贴板）' : '')
-          setCopiedTip('导出失败'); onNotify?.(text, 'alert')
+          setCopiedTip('导出失败'); onNotify?.(text, { tone: 'error', persistent: true })
         } finally { if (typeof setTimeout === 'function') setTimeout(() => setCopiedTip(''), 3000) }
       }
 
@@ -6507,8 +7456,6 @@ window.__ModuleLoader__.load({
       const lastRunRef = useRef(null)
       const sqlAbortRef = useRef(null)
       const [noteDialog, setNoteDialog] = useState(null)
-      // 浮动消息：错误与提示不再占用布局高度，可关闭；错误常驻到手动关闭。
-      const { pushToast, renderToasts } = useToastStack()
       const [queryRun, setQueryRun] = useState(null)
       const [connectionCheck, setConnectionCheck] = useState(null)
       const [schemaRefreshing, setSchemaRefreshing] = useState(false)
@@ -6575,19 +7522,24 @@ window.__ModuleLoader__.load({
           setItems(sources.datasources || []); setCanvases(boards.canvases || [])
         } catch (e) { setError(e.message) } finally { setBusy(false) }
       }, [])
-      useEffect(() => { if (error) pushToast(error, 'alert', { 'data-xc-error': true }) }, [error])
+      useEffect(() => {
+        if (error) notifyFailure(error, { data: { 'data-xc-error': true } })
+      }, [error])
       useEffect(() => {
         if (!notice) return
-        pushToast(
-          notice, 'info', { 'data-xc-datasource-operation-status': true },
-          lastAddedCanvas && onOpenCanvas
-            ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas }, '查看画布')
-            : null,
+        notifySuccess(
+          notice,
+          {
+            data: { 'data-xc-datasource-operation-status': true },
+            actions: lastAddedCanvas && onOpenCanvas
+              ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas }, '查看画布')
+              : null,
+          },
         )
       }, [notice])
       useEffect(() => {
         if (!detail?.warnings?.length) return
-        pushToast('解析提示：' + detail.warnings.join('；'), 'info', { 'data-xc-source-warnings': true })
+        notifyUser('解析提示：' + detail.warnings.join('；'), { tone: 'info', data: { 'data-xc-source-warnings': true } })
       }, [detail?.id, detail?.warnings?.join('|')])
 
       useEffect(() => { refresh() }, [])
@@ -6696,15 +7648,21 @@ window.__ModuleLoader__.load({
           onConfirm: () => { setConfirmState(null); runDeleteSource(item) },
         })
       }
+      const askReference = input => {
+        if (typeof onAskReference !== 'function') return
+        const pending = onAskReference(input)
+        pending?.catch?.(error => {
+          if (isFollowupCancelled(error)) return
+          setError('引用到对话失败：' + error.message)
+        })
+      }
       const referenceSource = () => {
         if (!detail || detail.read_only || typeof onAskReference !== 'function') return
-        onAskReference({ kind: 'ds', datasource_id: detail.id, version: detail.content_hash, name: chosen?.name || detail.name, rows: detail.row_count })
-          .catch(error => setError('引用到对话失败：' + error.message))
+        askReference({ kind: 'ds', datasource_id: detail.id, version: detail.content_hash, name: chosen?.name || detail.name, rows: detail.row_count })
       }
       const referenceResult = () => {
         if (!result || typeof onAskReference !== 'function') return
-        onAskReference({ kind: 'res', result_id: result.id, rows: result.materialized_rows ?? result.total_rows })
-          .catch(error => setError('引用到对话失败：' + error.message))
+        askReference({ kind: 'res', result_id: result.id, rows: result.materialized_rows ?? result.total_rows })
       }
       const loadPreviewPage = async page => {
         if (!selected || page < 1 || page > Math.ceil((detail?.row_count || 0) / PAGE_SIZE)) return
@@ -7051,7 +8009,7 @@ window.__ModuleLoader__.load({
             title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
           }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null,
           h('span', { style: { flex: 1, minWidth: '4px' } }),
-          dataView === 'result' ? h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, onClick: () => { referenceResult() }, disabled: busy }, '在对话中使用') : null,
+          dataView === 'result' ? h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, onClick: () => { referenceResult() }, disabled: busy }, '引用查询结果') : null,
           dataView === 'result' ? h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, onClick: openAddDialog, disabled: busy }, '添加到画布…') : null)
         : null
       // A stored result only needs its own line when its query is no longer the
@@ -7066,7 +8024,7 @@ window.__ModuleLoader__.load({
           h('div', { style: { flex: '1 1 auto', display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap' } },
             queryLog,
             null),
-          h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, disabled: busy, onClick: () => { referenceResult() } }, '在对话中使用'),
+          h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, disabled: busy, onClick: () => { referenceResult() } }, '引用查询结果'),
           h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, disabled: busy, onClick: openAddDialog }, '添加到画布…'),
           lastAddedCanvas ? h('button', {
             type: 'button', style: S.btn, 'data-xc-added-receipt': true,
@@ -7120,7 +8078,7 @@ window.__ModuleLoader__.load({
                       setQueryPaneOpen(true)
                       setNotice('已添加筛选：' + column + ' = ' + String(value ?? ''))
                     },
-                    onNotify: pushToast,
+                    onNotify: notifyUser,
                     onResetFilters: () => {
                       setQueryConfig(current => ({ ...current, filters: [], groups: [], metrics: [] }))
                       setQueryPaneOpen(true)
@@ -7259,7 +8217,7 @@ window.__ModuleLoader__.load({
               : null,
             detail && !detail.read_only && typeof onAskReference === 'function'
               ? h(IconButton, {
-                title: '在对话中使用',
+                title: '引用数据源',
                 onClick: () => { referenceSource() },
                 buttonProps: { 'data-xc-reference-source': detail.id, disabled: busy },
               }, h(ToolIcon, { name: 'chat' }))
@@ -7295,14 +8253,13 @@ window.__ModuleLoader__.load({
             { id: 'rename', text: '重命名数据源', iconName: 'pencil', data: { 'data-xc-rename-datasource': menuItem.id }, onSelect: () => beginRename(menuItem) },
             { id: 'note', text: menuItem.note ? '编辑备注…' : '添加备注…', iconName: 'panel', data: { 'data-xc-datasource-note': menuItem.id }, onSelect: () => { setRowMenu(null); setNoteDialog({ id: menuItem.id, value: menuItem.note || '' }) } },
             typeof onAskReference === 'function'
-              ? { id: 'reference', text: '在对话中使用', iconName: 'link', data: { 'data-xc-reference-datasource': menuItem.id }, onSelect: () => { onAskReference({ kind: 'ds', datasource_id: menuItem.id, version: menuItem.content_hash, name: menuItem.name, rows: menuItem.row_count }).catch(error => setError('引用到对话失败：' + error.message)) } }
+              ? { id: 'reference', text: '引用数据源', iconName: 'link', data: { 'data-xc-reference-datasource': menuItem.id }, onSelect: () => askReference({ kind: 'ds', datasource_id: menuItem.id, version: menuItem.content_hash, name: menuItem.name, rows: menuItem.row_count }) }
               : null,
             { id: 'usage', text: '使用情况', iconName: 'search', data: { 'data-xc-usage-datasource': menuItem.id }, onSelect: () => { setRowMenu(null); setUsage(null); setUsageOpen(menuItem); loadUsage(menuItem.id) } },
             { separator: true },
             { id: 'delete', text: '删除数据源', iconName: 'trash', danger: true, data: { 'data-xc-delete-datasource': menuItem.id }, onSelect: () => deleteSource(menuItem) },
           ].filter(Boolean),
         }) : null,
-        renderToasts(),
         noteDialog ? h(Dialog, { title: '数据源备注', onClose: () => setNoteDialog(null), closeLabel: '关闭' },
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
             h('div', { style: S.mutedSmall }, '备注只保存在本机数据源上，随备份走，不参与查询。'),
@@ -7328,7 +8285,7 @@ window.__ModuleLoader__.load({
         }, confirmState.body ? h('div', { style: { lineHeight: 1.6 } }, confirmState.body) : null) : null,
         addDialog,
         usageDialog,
-        sourceDialog ? h(AddSourceDialog, { t, onToast: pushToast, onClose: () => setSourceDialog(false), onSaved: async () => { setSourceDialog(false); await refresh(); setNotice(t('ds.imported')) } }) : null)
+        sourceDialog ? h(AddSourceDialog, { t, onClose: () => setSourceDialog(false), onSaved: async () => { setSourceDialog(false); await refresh(); setNotice(t('ds.imported')) } }) : null)
     }
 
 // ── 09b-tool-view.js ─────────────────────────────────────────────────────────
@@ -7510,13 +8467,16 @@ window.__ModuleLoader__.load({
       const title = card?.title || result?.title || '未命名卡片'
       const tall = complete && (type === 'chart' || type === 'table')
       const pending = phase === 'result' && result?.status === 'pending_confirmation'
-      const [actionError, setActionError] = useState('')
       const [traceOpen, setTraceOpen] = useState(false)
       const callArgs = readToolArgs(block) || {}
       const canvasId = result?.canvas_id || callArgs.canvas_id
       const cardId = result?.card_id || callArgs.card_id
       const sourceId = written.card?.binding?.source_id
-      const act = action => () => { setActionError(''); Promise.resolve().then(action).catch(error => setActionError(error.message)) }
+      const act = action => () => {
+        Promise.resolve().then(action).catch(error => {
+          if (!isFollowupCancelled(error)) notifyFailure(error.message)
+        })
+      }
       const ask = () => onAsk({ canvas_id: canvasId, card_id: cardId, version_id: result?.version_id || written.card?.data_version_id, title }, sessionId)
 
       return h('div', {
@@ -7560,7 +8520,6 @@ window.__ModuleLoader__.load({
         sourceId && onOpenDatasource ? h('button', { type: 'button', style: S.btn, onClick: act(() => onOpenDatasource(sourceId)) }, '数据源') : null,
         cardId ? h('button', { type: 'button', style: S.btn, onClick: () => setTraceOpen(true) }, '溯源') : null,
         cardId && onAsk && !pending ? h('button', { type: 'button', style: S.btn, onClick: act(ask) }, '追问') : null) : null,
-      actionError ? h('div', { role: 'alert', style: S.errorBox }, actionError) : null,
       traceOpen ? h(TraceDialog, { canvasId, cardId, versionId: result?.version_id, t,
         onClose: () => setTraceOpen(false), onOpenCanvas, onOpenDatasource, onOpenSession,
         onAsk: onAsk ? input => onAsk(input, sessionId).then(() => setTraceOpen(false)) : undefined }) : null,
@@ -7638,7 +8597,7 @@ window.__ModuleLoader__.load({
       borderRadius: RADIUS.sm, fontSize: '12px', fontWeight: 'normal', outline: 'none',
     }
 
-    function AddSourceDialog ({ t, onClose, onSaved, onToast }) {
+    function AddSourceDialog ({ t, onClose, onSaved }) {
       const [tab, setTab] = useState('file')
       const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
@@ -7666,7 +8625,6 @@ window.__ModuleLoader__.load({
           setError(importError.message)
           setFailedFile(file)
           setOptionsOpen(true)
-          onToast?.('导入失败：' + importError.message, 'alert')
         } finally { setBusy(false) }
       }
       const drop = event => {
@@ -8296,13 +9254,17 @@ window.__ModuleLoader__.load({
           if (!workspace?.openSession) throw new Error('当前宿主暂不支持会话导航')
           workspace.openSession(id)
         }
-        const broker = createFollowupBroker(id => openSession(id))
+        const broker = createFollowupBroker(id => openSession(id), {
+          onCancel: () => notifyUser('已取消追问', { tone: 'info', duration: NOTIFICATION_TTL_MS }),
+        })
         const askCard = (input, sessionId) => broker.ask(input, sessionId)
         const askReference = input => broker.ask(input)
         const actions = { onOpenCanvas: openCanvas, onOpenDatasource: openDatasource, onOpenSession: openSession, onAsk: askCard, onAskReference: askReference }
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({ name: 'conversation.input.dock', id: 'xcharts-followup', order: 30 }, props => h(FollowupDock, { ...props, broker })))
-        ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'xcharts-followup-status', order: 30 }, props => h(FollowupOverlay, { ...props, broker })))
-        ctx.effect?.(() => () => broker.dispose(), 'xcharts: followup lifecycle')
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'xcharts-followup-status', order: 30 }, props => h(Fragment, null,
+          h(FollowupOverlay, { ...props, broker }),
+          h(NotificationHost))))
+        ctx.effect?.(() => () => { broker.dispose(); clearNotifications() }, 'xcharts: followup and notification lifecycle')
 
         // Typing `@` in the composer lists datasources and inserts the same
         // versioned marker the button writes. Optional service: older hosts just
@@ -8413,7 +9375,7 @@ window.__ModuleLoader__.load({
     exports.apply = plugin.apply
     // Test surface: the pure helpers behind the card renderers. Exporting them
     // keeps the render stand-in honest (it tests the real code, not a copy).
-    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine, parseDatabaseUrl }
+    exports.__pure = { sortRows, nextSortDir, normalizeOption, renderMarkdown, renderCode, dragLayout, groupMove, alignGroup, snapLayout, exportHtml, exportColors, drawExportCard, exportArtifacts, maxRow, filterTableRows, tableCsv, planToolbar, TOOLBAR_COST, TOOLBAR_ITEMS, TOOLBAR_FOLD_ORDER, TOOLBAR_NEVER_FOLDS, ICON_PATHS, TOOL_CARD_NAMES, inferCardType, readToolArgs, toolCardArgs, toolCardResult, toolCardStatus, localeTag, importDatasourceFile, referenceMarker, referenceLine, parseDatabaseUrl, NotificationHost, notifyUser, notifySuccess, notifyFailure, dismissNotification, clearNotifications, NOTIFICATION_TTL_MS, CHART_STYLE_IDS, chartTierFor, applyChartPresentation, TABLE_STYLE_IDS, tablePresentationSettings, LAYOUT_PRESET_IDS, layoutPreset }
 
 // ── 99-exit.js ─────────────────────────────────────────────────────────
     return module.exports

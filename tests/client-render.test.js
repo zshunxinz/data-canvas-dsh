@@ -76,9 +76,9 @@ function loadClient ({ initialCanvases = [CANVAS], failList = false, failExample
   // ECharts stub: records the lifecycle so the test can assert init/setOption/
   // dispose really happen on the chart path. The bundle loads it through
   // require.async('./client.echarts.js'), so the require stand-in carries it.
-  const echartsCalls = { init: 0, setOption: 0, dispose: 0, resize: 0 }
+  const echartsCalls = { init: 0, setOption: 0, dispose: 0, resize: 0, lastOption: null }
   const fakeChart = {
-    setOption: () => { echartsCalls.setOption++ },
+    setOption: option => { echartsCalls.setOption++; echartsCalls.lastOption = option },
     resize: () => { echartsCalls.resize++ },
     dispose: () => { echartsCalls.dispose++ },
     getDataURL: () => 'data:image/png;base64,AAAA',
@@ -226,7 +226,7 @@ for (const status of [404, 405, 401, 403, 500]) {
     const host = hostAdapter(store, { capabilityStatus: status })
     const { plugin } = loadClient(host)
     const Page = applyPlugin(plugin)
-    const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+    const render = withNotificationHost(Page, { pure: plugin.__pure })
     render()
     await flushEffects()
     render()
@@ -235,6 +235,7 @@ for (const status of [404, 405, 401, 403, 500]) {
     assert.ok(html.includes(status === 404 || status === 405 ? 'DSH' : 'host request failed'))
     assert.deepEqual(host.writes, [])
     assert.equal(store.listCanvases().length, 0)
+    render()
     assert.equal(renderedElements.find(el => el.props['data-xc-add-example']).props.disabled, false)
   })
 }
@@ -321,9 +322,11 @@ test('table filters loaded rows, resets pagination and exports all sorted matche
     table_data: { columns: ['group', 'value'], rows: Array.from({ length: 70 }, (_, i) => [i % 2 ? 'B' : 'A', i]) } }] }
   const { render } = await readyWorkspace({ initialCanvases: [canvas], environment })
   renderedElements.find(e => e.props['data-xc-page-next']).props.onClick(); render()
+  renderedElements.find(e => e.props['data-xc-table-tools-toggle'] === 'table').props.onClick(); render()
   await chooseOption(render, 'data-xc-table-column', '0')
   await chooseOption(render, 'data-xc-table-value', JSON.stringify('B'))
-  assert.ok(renderedElements.find(e => e.props['data-xc-page-info']).children.join('').includes('35 匹配'))
+  assert.ok(renderedElements.find(e => e.props['data-xc-table-count']).children.join('').includes('35 / 70'))
+  assert.equal(renderedElements.find(e => e.props['data-xc-page-info']).children.join(''), '1 / 2')
   const header = () => renderedElements.find(e => e.props['data-xc-sort-col'] === '1')
   header().props.onClick(); render(); header().props.onClick(); render()
   renderedElements.find(e => e.props['data-xc-table-csv']).props.onClick()
@@ -334,7 +337,30 @@ test('table filters loaded rows, resets pagination and exports all sorted matche
   renderedElements.find(e => e.props['data-xc-table-filter']).props.onChange({ target: { value: 'missing' } }); render()
   assert.equal(renderedElements.filter(e => e.type === 'td').length, 0)
   renderedElements.find(e => e.props['data-xc-table-clear']).props.onClick(); render()
-  assert.ok(renderedElements.find(e => e.props['data-xc-page-info']).children.join('').includes('70 匹配'))
+  assert.ok(renderedElements.find(e => e.props['data-xc-table-count']).children.join('').includes('70 / 70'))
+  assert.equal(renderedElements.find(e => e.props['data-xc-page-info']).children.join(''), '1 / 3')
+})
+
+test('table tools live behind the card header and a single-page table has no footer', async () => {
+  const canvas = { ...CANVAS, cards: [{ id: 'table', type: 'table', title: 'T', layout: { x: 0, y: 0, w: 48, h: 15 },
+    table_data: { columns: ['区域', '值'], rows: [['华东', 1], ['华南', 2]] } }] }
+  const { render } = await readyWorkspace({ initialCanvases: [canvas] })
+  const toggle = renderedElements.find(e => e.props['data-xc-table-tools-toggle'] === 'table')
+  assert.ok(toggle, 'the card header owns the table tool entry')
+  assert.equal(renderedElements.find(e => e.props['data-xc-table-column']), undefined, 'the full toolbar is hidden by default')
+  assert.equal(renderedElements.find(e => e.props['data-xc-card-table-pager']), undefined, 'one page needs no footer')
+
+  toggle.props.onClick({ stopPropagation () {} }); render()
+  assert.ok(renderedElements.find(e => e.props['data-xc-table-column']), 'the header toggle reveals the toolbar')
+  assert.equal(renderedElements.find(e => e.props['data-xc-card-table-pager']), undefined)
+  await chooseOption(render, 'data-xc-table-column', '0')
+  await chooseOption(render, 'data-xc-table-value', JSON.stringify('华东'))
+  await flushEffects(); render()
+  const active = () => renderedElements.find(e => e.props['data-xc-table-tools-toggle'] === 'table')
+  assert.equal(active().props['data-xc-table-filtered'], 'true', 'an active filter stays visible after the toolbar closes')
+  active().props.onClick({ stopPropagation () {} }); render()
+  assert.equal(renderedElements.find(e => e.props['data-xc-table-column']), undefined)
+  assert.equal(active().props['data-xc-table-filtered'], 'true')
 })
 
 test('template UI saves, previews, clones and deletes layouts through real routes', async t => {
@@ -343,7 +369,7 @@ test('template UI saves, previews, clones and deletes layouts through real route
   const store = new CanvasStore(dir)
   store.createExampleCanvas()
   const { render } = await readyWorkspace(hostAdapter(store))
-  await openTemplatesMenu(render)
+  await openTemplatesDialog(render)
   await renderedElements.find(e => e.props['data-xc-template-save']).props.onClick(); render()
   // Naming a template goes through the themed prompt, never `window.prompt`.
   await submitPrompt(render, '布局一'); await flushEffects(); render()
@@ -355,7 +381,7 @@ test('template UI saves, previews, clones and deletes layouts through real route
   await renderedElements.find(e => e.props['data-xc-template-clone']).props.onClick(); render()
   await submitPrompt(render, '由模板创建'); await flushEffects(); render()
   assert.equal(store.listCanvases().length, 2)
-  await openTemplatesMenu(render)
+  await openTemplatesDialog(render)
   await renderedElements.find(e => e.props['data-xc-template-item'] === id).props.onClick(); render()
   await renderedElements.find(e => e.props['data-xc-template-delete']).props.onClick(); render()
   assert.ok(renderedElements.find(e => e.props['data-xc-confirm-ok']), 'deleting a template asks first')
@@ -373,6 +399,7 @@ test('templates remain usable when no canvases exist and keep hook order on clon
   store.deleteCanvas(canvas.id)
   const { render } = await readyWorkspace(hostAdapter(store))
   await renderedElements.find(e => e.props['data-xc-templates']).props.onClick(); render()
+  assert.match(render(), /用于新建画布/, 'the template dialog states that templates create another canvas')
   assert.equal(renderedElements.find(e => e.props['data-xc-template-save']).props.disabled, true)
   await renderedElements.find(e => e.props['data-xc-template-item'] === template.id).props.onClick(); render()
   await renderedElements.find(e => e.props['data-xc-template-clone']).props.onClick(); render()
@@ -380,9 +407,41 @@ test('templates remain usable when no canvases exist and keep hook order on clon
   assert.equal(renderedElements.filter(e => e.props['data-xc-card']).length, 10)
 })
 
+test('a built-in layout applies to the current canvas without altering zoom', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-layout-preset-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  const canvas = store.createCanvas({
+    name: '常用布局',
+    cards: [
+      { type: 'chart', title: '趋势', chart_type: 'bar', dataset: '手工表', query: '固定输入',
+        echarts_option: { series: [{ type: 'bar', data: [1, 2] }] },
+        layout: { x: 0, y: 0, w: 40, h: 12 } },
+      { type: 'table', title: '明细', dataset: '手工表', query: '固定输入',
+        table_data: { columns: ['区域', '值'], rows: [['华东', 1], ['华南', 2]] },
+        layout: { x: 10, y: 20, w: 60, h: 10 } },
+    ],
+  })
+  const { render } = await readyWorkspace(hostAdapter(store))
+  await chooseOption(render, 'data-xc-zoom', '2'); await flushEffects(); render()
+  assert.equal(selectLabel('data-xc-zoom'), '200%')
+  await openQuickLayout(render)
+  const preset = renderedElements.find(e => e.props['data-xc-layout-preset'] === 'compare')
+  assert.ok(preset, 'the quick layout dialog offers a built-in comparison layout')
+  assert.equal(preset.props.disabled, false)
+  await preset.props.onClick()
+  for (let i = 0; i < 8; i++) { await flushEffects(); render() }
+
+  const layouts = Object.fromEntries(store.getCanvas(canvas.id).cards.map(card => [card.title, card.layout]))
+  assert.deepEqual(layouts['趋势'], { x: 0, y: 0, w: 47, h: 12, grid_v: 5 })
+  assert.deepEqual(layouts['明细'], { x: 49, y: 0, w: 47, h: 10, grid_v: 5 })
+  assert.equal(renderedElements.find(e => e.props['data-xc-layout-preset']), undefined, 'the dialog closes after applying')
+  assert.equal(selectLabel('data-xc-zoom'), '200%', 'applying a layout must not change the current zoom')
+})
+
 test('an old host is detected before local asset operations attempt unsupported routes', async () => {
   const { render } = await readyWorkspace()
-  await openTemplatesMenu(render)
+  await openTemplatesDialog(render)
   assert.match(render(), /重新启动 DSH/)
   assert.ok(!renderedElements.find(e => e.props['data-xc-template-save']).props.disabled)
 })
@@ -474,18 +533,50 @@ test('a narrow header folds controls into a ⋯ menu that still reaches them', a
   }
 })
 
-test('Layout groups tidy-up and templates in one labelled menu', async () => {
+test('Layout opens quick arrangement while My templates live in their own dialog', async () => {
   const { render } = await readyWorkspace()
   const trigger = renderedElements.find(e => e.props['data-xc-layout'])
   assert.ok(trigger)
   assert.ok(trigger.children.some(child => child?.props?.['data-xc-toolbar-label'] && child.children.join('') === '布局'))
-  trigger.props.onClick({ currentTarget: { getBoundingClientRect: () => ({ left: 132, bottom: 40 }) } })
+  await openQuickLayout(render)
+  assert.ok(renderedElements.find(e => e.props['data-xc-layout-preset']), 'the quick layout chooser opens directly')
+  assert.ok(renderedElements.find(e => e.props['data-xc-quick-layout-scope']))
+  assert.equal(renderedElements.find(e => e.props['data-xc-template-save']), undefined, 'custom templates are not mixed into quick layouts')
+  const entry = renderedElements.find(e => e.props['data-xc-open-templates'])
+  assert.ok(entry)
+  await entry.props.onClick(); render()
+  assert.ok(renderedElements.find(e => e.props['data-xc-template-save']))
+  assert.equal(renderedElements.find(e => e.props['data-xc-layout-preset']), undefined, 'the two dialogs never stack')
+  assert.match(render(), /用于新建画布/)
+})
+
+test('quick layout states that applying rearranges all cards, including when some are selected', async () => {
+  const { render } = await readyWorkspace()
+  const card = renderedElements.find(e => e.props['data-xc-card'] && typeof e.props.onClick === 'function')
+  assert.ok(card)
+  card.props.onClick({
+    ctrlKey: true, metaKey: false, target: { closest: () => null },
+    stopPropagation () {}, preventDefault () {},
+  })
   render()
-  const arrange = renderedElements.find(e => e.props['data-xc-arrange-menu'])
-  const templates = renderedElements.find(e => e.props['data-xc-templates-menu'])
-  assert.ok(arrange && templates, 'the menu contains both previously separate actions')
-  assert.ok(arrange.children.join('').includes('一键整理'))
-  assert.ok(templates.children.join('').includes('布局模板'))
+  await openQuickLayout(render)
+  const scope = renderedElements.find(e => e.props['data-xc-quick-layout-scope'])
+  const warning = renderedElements.find(e => e.props['data-xc-quick-layout-selection'])
+  assert.match(scope.children.join(''), /重排当前画布的全部 \d+ 张卡片/)
+  assert.match(warning.children.join(''), /当前选中 1 张/)
+})
+
+test('quick layout on an empty canvas explains the empty state and points to My templates', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-layout-empty-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  store.createCanvas({ name: '空画布', cards: [] })
+  const { render } = await readyWorkspace(hostAdapter(store))
+  await openQuickLayout(render)
+  assert.match(render(), /当前画布还没有卡片/)
+  assert.equal(renderedElements.find(e => e.props['data-xc-layout-preset']), undefined)
+  assert.equal(renderedElements.find(e => e.props['data-xc-quick-arrange']).props.disabled, true)
+  assert.ok(renderedElements.find(e => e.props['data-xc-open-templates']))
 })
 
 test('every rendered header control has a reachable counterpart when folded', async () => {
@@ -544,23 +635,42 @@ test('wide compass exposes off-screen cards and supports click-to-select navigat
   assert.ok(!renderedElements.find(e => e.props['data-xc-compass']))
 })
 
+/** One page plus the same shell-level notification host the product mounts. */
+function withNotificationHost (Page, client, props = {}) {
+  const NotificationHost = client?.pure?.NotificationHost
+  const Root = () => React.createElement(React.Fragment, null,
+    React.createElement(Page, { locale: 'zh', ...props }),
+    NotificationHost ? React.createElement(NotificationHost) : null)
+  return () => renderToString(React.createElement(Root))
+}
+
+function notificationRenderer (client) {
+  const NotificationHost = client?.pure?.NotificationHost
+  return () => NotificationHost ? renderToString(React.createElement(NotificationHost)) : ''
+}
+
 async function readyWorkspace (options = {}) {
   const client = loadClient(options)
   const Page = applyPlugin(client.plugin)
-  const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+  const render = withNotificationHost(Page, client)
   for (let i = 0; i < 4; i++) { render(); await flushEffects() }
   render()
   return { ...client, render }
 }
 
-/** The toolbar exposes layouts via one labelled menu, not a bare template icon. */
-async function openTemplatesMenu (render) {
+/** The toolbar opens the quick arrangement chooser, never a template selector. */
+async function openQuickLayout (render) {
   renderedElements.find(e => e.props['data-xc-layout']).props.onClick({
     currentTarget: { getBoundingClientRect: () => ({ left: 132, bottom: 40 }) },
   })
   render()
-  const entry = renderedElements.find(e => e.props['data-xc-templates-menu'])
-  assert.ok(entry, 'the Layout menu must list Layout templates')
+}
+
+/** Starting from the canvas, open the separate "My templates" dialog. */
+async function openTemplatesDialog (render) {
+  await openQuickLayout(render)
+  const entry = renderedElements.find(e => e.props['data-xc-open-templates'])
+  assert.ok(entry, 'the quick layout dialog must lead to My templates')
   await entry.props.onClick()
   render()
 }
@@ -916,16 +1026,16 @@ test('the datasource page shows import-time parse warnings for the selected sour
   const { fetchOverride } = hostAdapter(store)
   const { plugin } = loadClient({ fetchOverride })
   const Page = applyPlugin(plugin).__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
-  const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+  const render = withNotificationHost(Page, { pure: plugin.__pure })
   render(); await flushEffects(); render(); await flushEffects()
   await renderedElements.find(el => el.props['data-xc-select-datasource'] === source.id).props.onClick()
   render(); await flushEffects(); render(); await flushEffects()
-  // 解析提示现在是一条浮动消息，需要再渲染一次让 effect 推入。
   render(); await flushEffects()
+  const notificationHtml = render()
   const warning = renderedElements.find(el => el.props['data-xc-source-warnings'])
   assert.ok(warning, 'the repair note is visible while the source is selected')
-  assert.ok(render().includes('解析提示'), 'and it is written as a parse note')
-  assert.ok(render().includes('缺失值'), 'naming the actual repair')
+  assert.ok(notificationHtml.includes('解析提示'), 'and it is written as a parse note')
+  assert.ok(notificationHtml.includes('缺失值'), 'naming the actual repair')
 })
 test('the datasource page mounts, and its query pane appears only when asked for', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'xc-ds-page-'))
@@ -1204,7 +1314,7 @@ test('a changed card offers 更新卡片 and applies the replay result after con
   assert.equal(store.getCardVersion(canvas.id, added.card_id, currentVersionId).version.card.binding.result_id, current.id,
     'the previous card version stays readable')
   assert.equal(renderedElements.find(el => el.props['data-xc-trace-dialog']), undefined, 'the dialog closes after applying')
-  assert.match(renderedElements.find(el => el.props['data-xc-notice']).children.join(''), /卡片已更新为新的计算结果/)
+  assert.match(render(), /卡片已更新为新的计算结果/)
 })
 
 test('deleting a card asks nothing, writes once, and names the way back', async t => {
@@ -1227,11 +1337,12 @@ test('deleting a card asks nothing, writes once, and names the way back', async 
   assert.equal(renderedElements.find(el => el.props['data-xc-confirm-ok']), undefined,
     'an undoable delete must not interrupt with a confirmation')
   assert.deepEqual(nativeDialogs, [], 'the bundle must not reach for window.confirm/prompt')
-  await flushEffects(); render()
+  await flushEffects()
+  const notificationHtml = render()
   assert.equal(store.getCanvas(canvas.id).cards.length, 1)
   const notice = renderedElements.find(el => el.props['data-xc-notice'])
-  assert.ok(notice, 'the result must be reported on the status line')
-  assert.match(notice.children.join(''), /Ctrl\+Z/, 'the status line must name the way back')
+  assert.ok(notice, 'the result must be reported in the notification surface')
+  assert.match(notificationHtml, /Ctrl\+Z/, 'the notification must name the way back')
 })
 
 test('deleting a canvas asks through the themed danger confirm and can be declined', async () => {
@@ -1298,7 +1409,7 @@ test('the prompt dialog blocks an empty value, submits on Enter and cancels on E
   store.createExampleCanvas()
   const { render, nativeDialogs } = await readyWorkspace(hostAdapter(store))
   const open = async () => {
-    await openTemplatesMenu(render)
+    await openTemplatesDialog(render)
     await renderedElements.find(e => e.props['data-xc-template-save']).props.onClick(); render()
   }
   const type = (value, key) => {
@@ -1422,6 +1533,7 @@ test('a dropdown inside a card escapes the card instead of being clipped', async
   const { render } = await readyWorkspace({ initialCanvases: [canvas] })
   const card = renderedElements.find(e => e.props['data-xc-card'] === 'table-card')
   assert.equal(card.props.style.overflow, 'visible', 'the card must not clip its own popups')
+  renderedElements.find(e => e.props['data-xc-table-tools-toggle'] === 'table-card').props.onClick(); render()
   renderedElements.find(e => e.props['data-xc-table-column']).props.onClick({
     currentTarget: { getBoundingClientRect: () => ({ left: 20, top: 20, right: 120, bottom: 48 }) },
   })
@@ -1439,12 +1551,79 @@ test('the card menu keeps danger last in its own group and carries one icon per 
   render()
   const rows = renderedElements.filter(e => e.props['data-xc-menu-index'] !== undefined)
   assert.deepEqual(rows.map(e => e.props['data-xc-menu-item']),
-    ['focus', 'rename', 'duplicate', 'source-details', 'ask-card', 'toggle-header', 'delete'])
+    ['focus', 'rename', 'duplicate', 'chart-presentation', 'source-details', 'ask-card', 'toggle-header', 'delete'])
   const icons = rows.map(e => e.props['data-xc-menu-icon'])
   assert.equal(new Set(icons).size, icons.length, 'one glyph per meaning inside a menu')
   const children = renderedElements.find(e => e.props.role === 'menu').children
   assert.equal(children.at(-1).props['data-xc-menu-item'], 'delete', 'danger is always last')
   assert.equal(children.at(-2).props.role, 'separator', 'and always alone in its group')
+  const presentation = rows.find(e => e.props['data-xc-menu-item'] === 'chart-presentation')
+  await presentation.props.onClick(); render()
+  assert.ok(renderedElements.find(e => e.props['data-xc-chart-style-option'] === 'auto'), 'the card menu opens the presentation presets')
+})
+
+test('a chart presentation preset can be chosen from the card header and is saved', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-chart-style-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  const canvas = store.createCanvas({ name: '样式', cards: [{
+    type: 'chart', title: '趋势', chart_type: 'line', layout: { x: 0, y: 0, w: 48, h: 15 },
+    dataset: '手工表', query: '固定输入',
+    echarts_option: { xAxis: { type: 'category', data: ['A', 'B'] }, yAxis: { type: 'value' }, series: [{ type: 'line', data: [1, 2] }] },
+  }] })
+  const card = canvas.cards[0]
+  const { render, echartsCalls } = await readyWorkspace(hostAdapter(store))
+  const styleButton = renderedElements.find(e => e.props['data-xc-chart-style'] === card.id)
+  assert.ok(styleButton, 'the chart header offers presentation settings')
+  await styleButton.props.onClick({
+    stopPropagation () {},
+    currentTarget: { getBoundingClientRect: () => ({ left: 20, top: 30, bottom: 48, right: 120 }) },
+  })
+  render()
+  const option = renderedElements.find(e => e.props['data-xc-chart-style-option'] === 'presentation')
+  assert.ok(option, 'the preset menu lists presentation')
+  assert.ok(renderedElements.find(e => e.props['data-xc-menu-preview']), 'the style menu shows a visual preview')
+  assert.ok(renderedElements.find(e => e.props['data-xc-style-preview'] === 'chart:auto'), 'the current style is previewed first')
+  option.props.onPointerEnter(); render()
+  assert.ok(renderedElements.find(e => e.props['data-xc-style-preview'] === 'chart:presentation'), 'hovering a style previews that style')
+  await option.props.onClick()
+  for (let i = 0; i < 8; i++) { await flushEffects(); render() }
+  assert.equal(store.getCanvas(canvas.id).cards[0].chart_style, 'presentation')
+  assert.equal(echartsCalls.lastOption.series[0].lineStyle.width, 3, 'the live chart applies the selected presentation')
+  assert.equal(renderedElements.find(e => e.props['data-xc-chart-style-option']), undefined, 'the preset menu closes')
+})
+
+test('a table presentation preset can be chosen from the card header and is applied', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-table-style-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  const canvas = store.createCanvas({ name: '表格样式', cards: [{
+    type: 'table', title: '明细', layout: { x: 0, y: 0, w: 48, h: 15 },
+    dataset: '手工表', query: '固定输入',
+    table_data: { columns: ['区域', '值'], rows: [['华东', 1], ['华南', 2]] },
+  }] })
+  const card = canvas.cards[0]
+  const { render } = await readyWorkspace(hostAdapter(store))
+  const styleButton = renderedElements.find(e => e.props['data-xc-table-style'] === card.id)
+  assert.ok(styleButton, 'the table header offers presentation settings')
+  await styleButton.props.onClick({
+    stopPropagation () {},
+    currentTarget: { getBoundingClientRect: () => ({ left: 20, top: 30, bottom: 48, right: 120 }) },
+  })
+  render()
+  const option = renderedElements.find(e => e.props['data-xc-table-style-option'] === 'striped')
+  assert.ok(option, 'the preset menu lists striped')
+  assert.ok(renderedElements.find(e => e.props['data-xc-style-preview'] === 'table:auto'), 'the current table style is previewed first')
+  option.props.onPointerEnter(); render()
+  assert.ok(renderedElements.find(e => e.props['data-xc-style-preview'] === 'table:striped'), 'hovering a table style previews that style')
+  await option.props.onClick()
+  for (let i = 0; i < 8; i++) { await flushEffects(); render() }
+  assert.equal(store.getCanvas(canvas.id).cards[0].table_style, 'striped')
+  const cells = renderedElements.filter(e => e.type === 'td')
+  assert.ok(cells.length >= 2)
+  assert.equal(cells[0].props.style.border, 'none')
+  assert.match(cells[0].props.style.borderBottom, /^1px solid/)
+  assert.equal(renderedElements.filter(e => e.type === 'tr' && e.props.style?.background).length, 1, 'alternate row band is applied')
 })
 
 test('menus are fully keyboard operable', async () => {
@@ -1829,7 +2008,7 @@ test('HTML export renders every chart offscreen and releases every temporary cha
 test('fit all accounts for both axes including sixteen-screen horizontal extent', async () => {
   const canvas = { ...CANVAS, settings: { wide: true, snap: false }, cards: [{ id: 'far', type: 'text', title: 'Far', layout: { x: 1440, y: 1000, w: 96, h: 16 } }] }
   const { render } = await readyWorkspace({ initialCanvases: [canvas] })
-  renderedElements.find(e => e.props['data-xc-fit']).props.onClick(); render()
+  renderedElements.find(e => e.props['data-xc-fit']).props.onClick({ preventDefault () {}, currentTarget: {} }); render()
   // Read the applied scale (the board transform), not the rounded trigger label.
   const zoom = Number(/scale\(([^)]+)\)/.exec(renderedElements.find(e => e.props['data-xc-board-inner']).props.style.transform)[1])
   assert.ok(zoom < 0.1)
@@ -1994,7 +2173,7 @@ test('the empty-state example button opens the case and returns after last-canva
 test('example creation errors are visible and the empty-state button becomes available again', async () => {
   const { plugin } = loadClient({ initialCanvases: [], failExample: true })
   const Page = applyPlugin(plugin)
-  const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+  const render = withNotificationHost(Page, { pure: plugin.__pure })
   render()
   await flushEffects()
   render()
@@ -2088,6 +2267,49 @@ test('the workspace reaches ready and renders every card type for real', async (
   assert.ok(html.includes('-12'), 'the delta must render')
   // Table row-cap hint (明细 fixture has >30 rows? use the sorter hint as smoke).
   assert.ok(html.includes('目标'), 'KPI chrome present')
+})
+
+test('a same-tier card resize re-applies the chart presentation so auto labels can reflow', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xc-chart-resize-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = new CanvasStore(dir)
+  store.createCanvas({
+    name: '图表重排',
+    cards: [{
+      type: 'chart', title: '趋势', chart_type: 'line', layout: { x: 0, y: 0, w: 48, h: 15 },
+      dataset: '手工表', query: '固定输入',
+      echarts_option: {
+        legend: { data: ['营收'] },
+        xAxis: { type: 'category', data: ['A', 'B', 'C'] },
+        yAxis: { type: 'value' },
+        series: [{ name: '营收', type: 'line', data: [1, 2, 3] }],
+      },
+    }],
+  })
+  const observers = []
+  class TrackingResizeObserver {
+    constructor (callback) { this.callback = callback; observers.push(this) }
+    observe (el) { this.el = el; this.callback([], this) }
+    disconnect () {}
+  }
+  const { echartsCalls } = await readyWorkspace({
+    ...hostAdapter(store),
+    environment: { ResizeObserver: TrackingResizeObserver, setTimeout, clearTimeout },
+  })
+  const chartEl = renderedElements.find(el => el.props['data-xc-echart'] === 'true')?.props.ref?.current
+  assert.ok(chartEl, 'the chart container is mounted')
+  const observer = observers.find(entry => entry.el === chartEl)
+  assert.ok(observer, 'the chart observes its own container')
+
+  const before = echartsCalls.setOption
+  // 1200×200 is the initial fake container (normal tier). 1300×220 is still
+  // normal, so only a repaint — not a tier effect — can explain a new setOption.
+  chartEl.clientWidth = 1300
+  chartEl.clientHeight = 220
+  observer.callback([], observer)
+  await new Promise(resolve => setImmediate(resolve))
+  await new Promise(resolve => setTimeout(resolve, 160))
+  assert.ok(echartsCalls.setOption > before, 'the resize must repaint the chart after the size settles')
 })
 
 test('a card with a hidden header hides its title but keeps its body', async () => {
@@ -2389,7 +2611,7 @@ async function mountDataSourcePage () {
   const page = applyPlugin(plugin)
   const Page = page.__slots.main.find(entry => entry.meta.key === 'xcharts-datasources').component
   const overlay = page.__slots['shell.overlay'][0].component
-  const render = () => renderToString(React.createElement(Page, { locale: 'zh' }))
+  const render = withNotificationHost(Page, { pure: plugin.__pure })
   const select = async () => {
     render(); await flushEffects(); render(); await flushEffects()
     await renderedElements.find(el => el.props['data-xc-select-datasource'] === source.id).props.onClick()
@@ -2398,6 +2620,26 @@ async function mountDataSourcePage () {
   await select()
   return { dir, source, plugin, overlay, render, select, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
+
+test('cancelling a reference leaves one five-second info notification, not a persistent error', async t => {
+  const env = await mountDataSourcePage()
+  t.after(env.cleanup)
+  await renderedElements.find(el => el.props['data-xc-reference-source'] === env.source.id).props.onClick()
+  renderToString(React.createElement(env.overlay, {}))
+  await flushEffects()
+  const cancel = renderedElements.find(el => el.props['data-xc-reference-cancel'])
+  assert.ok(cancel, 'the reference dialog offers cancel')
+  await cancel.props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  env.render(); await flushEffects()
+  const html = renderToString(React.createElement(env.overlay, {}))
+  assert.match(html, /已取消追问/)
+  assert.equal(renderedElements.find(el => el.props['data-xc-reference-insert']), undefined, 'the reference dialog closes')
+  const notices = renderedElements.filter(el => el.props['data-xc-notification'])
+  assert.equal(notices.length, 1, 'cancellation produces one notification, not an additional failure')
+  assert.equal(notices[0].props['data-xc-notification-tone'], 'info')
+  assert.equal(notices[0].props['data-xc-notification-persistent'], 'false')
+})
 
 test('a datasource reference writes a versioned short marker and reuses the delivery dialog', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'xc-ref-ui-'))
@@ -2423,7 +2665,7 @@ test('a datasource reference writes a versioned short marker and reuses the deli
 
   const reference = renderedElements.find(el => el.props['data-xc-reference-source'] === source.id)
   assert.ok(reference, 'a selected source offers one reference action')
-  assert.equal(reference.props.title, '在对话中使用')
+  assert.equal(reference.props.title, '引用数据源')
   await reference.props.onClick()
   const sessions = { byId: { 'session-a': { id: 'session-a', title: '会话 A' } } }
   const overlayHtml = renderToString(React.createElement(overlay, { useSessions: selector => selector(sessions) }))
@@ -2698,4 +2940,164 @@ test('a failed query keeps the last successful result visible for comparison', a
   assert.ok(renderedElements.find(el => el.props['data-xc-query-retry']), 'the error still offers retry')
   assert.ok(renderedElements.find(el => el.props['data-xc-add-to-canvas']), 'the previous result and its actions stay available')
   assert.ok(renderedElements.find(el => el.props['data-xc-table-tools'] === 'result'), 'the previous result table is still rendered')
+})
+
+test('operation notifications separate five-second success from persistent failure', async () => {
+  const timers = new Map()
+  let seq = 0
+  const { plugin } = loadClient({
+    environment: {
+      setTimeout: (fn, ms) => { const id = ++seq; timers.set(id, { fn, ms }); return id },
+      clearTimeout: id => { timers.delete(id) },
+    },
+  })
+  const { notifySuccess, notifyFailure } = plugin.__pure
+  const render = notificationRenderer({ pure: plugin.__pure })
+
+  notifySuccess('结果已保存')
+  notifyFailure('保存失败，请重试')
+  render(); await flushEffects(); render()
+  assert.match(render(), /结果已保存/)
+  assert.match(render(), /保存失败，请重试/)
+  const success = renderedElements.find(el => el.props['data-xc-notification-tone'] === 'success')
+  const failure = renderedElements.find(el => el.props['data-xc-notification-tone'] === 'error')
+  assert.equal(success.props['data-xc-notification-persistent'], 'false')
+  assert.equal(failure.props['data-xc-notification-persistent'], 'true')
+  assert.equal(timers.size, 1, 'only the temporary success notification gets a timer')
+  assert.equal([...timers.values()][0].ms, 5000, 'temporary notifications leave after five seconds')
+
+  // Repeating a temporary message refreshes its timer instead of stacking it.
+  notifySuccess('结果已保存')
+  assert.equal(timers.size, 1)
+  for (const timer of [...timers.values()]) timer.fn()
+  timers.clear()
+  render(); await flushEffects(); render()
+  assert.doesNotMatch(render(), /结果已保存/)
+  assert.match(render(), /保存失败，请重试/, 'a persistent error stays after the transient one leaves')
+
+  const close = renderedElements.find(el => el.props['data-xc-notification-close'])
+  assert.ok(close, 'the persistent notification offers manual close')
+  await close.props.onClick()
+  render()
+  assert.doesNotMatch(render(), /保存失败，请重试/)
+})
+
+test('chart presentation presets tighten margins and style series without touching data', () => {
+  const { plugin } = loadClient()
+  const { applyChartPresentation, chartTierFor } = plugin.__pure
+  const option = {
+    legend: { top: 0 },
+    grid: { left: 48, right: 20, top: 45, bottom: 30 },
+    xAxis: { type: 'category', data: ['A', 'B'] },
+    yAxis: { type: 'value' },
+    series: [{ name: '营收', type: 'line', data: [1, 2] }],
+  }
+  const snapshot = JSON.stringify(option)
+  const auto = applyChartPresentation(option, { preset: 'auto', tier: 'normal' })
+  assert.equal(auto.grid.left, 4)
+  assert.equal(auto.grid.right, 5)
+  assert.equal(auto.grid.top, 30, 'compact default reserves only the legend and tight plot margins')
+  assert.equal(auto.grid.bottom, 4)
+  assert.equal(auto.grid.containLabel, true)
+  assert.deepEqual(auto.series[0].data, [1, 2])
+  assert.equal(auto.xAxis.data[0], 'A')
+  assert.equal(JSON.stringify(option), snapshot, 'the stored option is never mutated')
+
+  const compact = applyChartPresentation(option, { preset: 'auto', tier: 'compact' })
+  assert.equal(compact.grid.top, 24)
+  const presentation = applyChartPresentation(option, { preset: 'presentation', tier: 'normal' })
+  assert.equal(presentation.series[0].lineStyle.width, 3)
+  assert.equal(presentation.series[0].label.show, true)
+  assert.equal(presentation.grid.top, 36)
+  const detail = applyChartPresentation(option, { preset: 'detail', tier: 'normal' })
+  assert.equal(detail.xAxis.axisLabel.interval, 0)
+  assert.equal(chartTierFor(300, 180), 'compact')
+  assert.equal(chartTierFor(320, 200), 'normal')
+  assert.equal(chartTierFor(480, 260), 'wide')
+})
+
+test('table presentation presets change borders and row emphasis only', () => {
+  const { plugin } = loadClient()
+  const { tablePresentationSettings, TABLE_STYLE_IDS } = plugin.__pure
+  assert.deepEqual([...TABLE_STYLE_IDS], ['auto', 'concise', 'striped', 'comfortable', 'bold', 'soft', 'print'])
+  assert.equal(tablePresentationSettings('auto').fullGrid, true)
+  const concise = tablePresentationSettings('concise')
+  assert.equal(concise.fullGrid, false)
+  assert.equal(concise.rowLines, false)
+  const striped = tablePresentationSettings('striped')
+  assert.equal(striped.fullGrid, false)
+  assert.match(striped.zebraBackground, /color-mix/)
+  const comfortable = tablePresentationSettings('comfortable')
+  assert.equal(comfortable.fontSize, '12px')
+  assert.equal(comfortable.padding, '5px 7px')
+  const print = tablePresentationSettings('print')
+  assert.equal(print.fullGrid, true)
+  assert.match(print.borderColor, /label-primary/)
+})
+
+test('built-in layout presets arrange current cards without overlap or mutation', () => {
+  const { plugin } = loadClient()
+  const { LAYOUT_PRESET_IDS, layoutPreset } = plugin.__pure
+  const cards = [
+    { id: 'text', type: 'text', layout: { x: 0, y: 0, w: 30, h: 8 } },
+    { id: 'k1', type: 'kpi', layout: { x: 20, y: 1, w: 20, h: 6 } },
+    { id: 'chart1', type: 'chart', layout: { x: 0, y: 2, w: 40, h: 14 } },
+    { id: 'table', type: 'table', layout: { x: 0, y: 3, w: 60, h: 12 } },
+    { id: 'k2', type: 'kpi', layout: { x: 40, y: 4, w: 20, h: 10 } },
+    { id: 'chart2', type: 'chart', layout: { x: 0, y: 5, w: 40, h: 12 } },
+    { id: 'code', type: 'code', layout: { x: 0, y: 6, w: 30, h: 8 } },
+  ]
+  const source = JSON.stringify(cards)
+  const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+  assert.deepEqual([...LAYOUT_PRESET_IDS], ['overview', 'split', 'kpi-band', 'grid', 'compare', 'board', 'report'])
+
+  for (const id of LAYOUT_PRESET_IDS) {
+    const entries = layoutPreset(cards, id)
+    assert.equal(entries.length, cards.length)
+    assert.deepEqual([...entries.map(entry => entry.id)].sort(), [...cards.map(card => card.id)].sort())
+    for (const entry of entries) {
+      assert.ok(entry.layout.x >= 0 && entry.layout.y >= 0)
+      assert.ok(entry.layout.w >= 16 && entry.layout.h >= 2)
+      assert.ok(entry.layout.x + entry.layout.w <= 96)
+    }
+    for (let i = 0; i < entries.length; i++) {
+      for (let j = i + 1; j < entries.length; j++) {
+        assert.equal(overlap(entries[i].layout, entries[j].layout), false, `${id} must not overlap cards ${entries[i].id} and ${entries[j].id}`)
+      }
+    }
+  }
+  assert.equal(JSON.stringify(cards), source, 'layout presets never mutate the input cards')
+
+  const overview = Object.fromEntries(layoutPreset(cards, 'overview').map(entry => [entry.id, entry.layout]))
+  assert.deepEqual({ ...overview.k1 }, { x: 0, y: 0, w: 47, h: 10, grid_v: 5 })
+  assert.deepEqual({ ...overview.k2 }, { x: 49, y: 0, w: 47, h: 10, grid_v: 5 })
+  assert.deepEqual({ ...overview.chart1 }, { x: 0, y: 11, w: 47, h: 14, grid_v: 5 })
+  assert.deepEqual({ ...overview.table }, { x: 0, y: 26, w: 96, h: 12, grid_v: 5 })
+  assert.deepEqual({ ...overview.text }, { x: 0, y: 39, w: 47, h: 8, grid_v: 5 })
+  const split = Object.fromEntries(layoutPreset(cards, 'split').map(entry => [entry.id, entry.layout]))
+  assert.deepEqual({ ...split.chart1 }, { x: 0, y: 11, w: 62, h: 14, grid_v: 5 })
+  assert.deepEqual({ ...split.table }, { x: 64, y: 11, w: 32, h: 14, grid_v: 5 })
+  assert.deepEqual({ ...split.code }, { x: 0, y: 39, w: 96, h: 8, grid_v: 5 })
+  const board = Object.fromEntries(layoutPreset(cards, 'board').map(entry => [entry.id, entry.layout]))
+  assert.equal(board.chart1.w, 30)
+  assert.equal(board.code.w, 96, 'a short last row spans the board')
+  const report = layoutPreset(cards, 'report')
+  assert.deepEqual([...report.map(entry => entry.id)], ['text', 'k1', 'chart1', 'table', 'k2', 'chart2', 'code'])
+  assert.ok(report.every(entry => entry.layout.x === 0 && entry.layout.w === 96))
+
+  const sparse = [
+    { id: 'chart', type: 'chart', layout: { x: 0, y: 0, w: 48, h: 14 } },
+    { id: 'text', type: 'text', layout: { x: 0, y: 20, w: 40, h: 8 } },
+  ]
+  assert.deepEqual([...layoutPreset(sparse, 'split').map(entry => entry.id)], ['chart', 'text'])
+  assert.equal(layoutPreset(sparse, 'split')[1].layout.x, 64, 'a missing table is replaced by the text card in the side slot')
+  assert.deepEqual([...layoutPreset(sparse, 'kpi-band').map(entry => entry.id)], ['chart', 'text'])
+  assert.equal(layoutPreset(sparse, 'kpi-band')[0].layout.y, 0, 'a missing KPI band leaves no empty row')
+
+  const kpiCards = count => Array.from({ length: count }, (_, index) => ({
+    id: `kpi${index}`, type: 'kpi', layout: { x: 0, y: index * 3, w: 24, h: 6 },
+  }))
+  assert.deepEqual([...layoutPreset(kpiCards(1), 'kpi-band').map(entry => entry.layout.w)], [96])
+  assert.deepEqual([...layoutPreset(kpiCards(3), 'kpi-band').map(entry => [entry.layout.x, entry.layout.w])], [[0, 30], [32, 30], [64, 30]])
+  assert.deepEqual([...layoutPreset(kpiCards(4), 'kpi-band').map(entry => entry.layout.w)], [22, 22, 22, 22])
 })

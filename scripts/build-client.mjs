@@ -14,6 +14,7 @@ const sections = [
   '04b-ui-kit.js',
   '05-card-rendering.js',
   '06-card-interactions.js',
+  '06a-layout-presets.js',
   '06b-trace-ui.js',
   '06c-followup-ui.js',
   '06d-changelog-ui.js',

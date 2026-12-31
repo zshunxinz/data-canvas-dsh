@@ -12,8 +12,17 @@
       if (input.kind === 'res') return `@结果（${input.rows ?? '?'} 行）${marker}`
       return `关于卡片「${input.title || '分析卡片'}」[xcharts:${input.ref_id}]：`
     }
-    function createFollowupBroker (openSession) {
+    function followupCancelledError () {
+      const error = new Error('已取消追问')
+      error.code = 'FOLLOWUP_CANCELLED'
+      return error
+    }
+    function isFollowupCancelled (error) {
+      return error?.code === 'FOLLOWUP_CANCELLED'
+    }
+    function createFollowupBroker (openSession, { onCancel } = {}) {
       let active = null, lastSession = null, serial = 0
+      let disposing = false
       const listeners = new Set()
       const notify = () => { for (const listener of listeners) listener() }
       const receipts = new Set()
@@ -110,10 +119,17 @@
         cancel: () => {
           if (!active) return
           active.status = 'cancelled'
-          active.reject(new Error('已取消追问'))
+          active.reject(followupCancelledError())
+          if (!disposing) {
+            try { onCancel?.() } catch { /* a notification failure must not break cancellation */ }
+          }
           notify()
         },
-        dispose: () => { if (active && !['ready', 'cancelled'].includes(active.status)) broker.cancel(); listeners.clear() },
+        dispose: () => {
+          disposing = true
+          try { if (active && !['ready', 'cancelled'].includes(active.status)) broker.cancel() }
+          finally { disposing = false; listeners.clear() }
+        },
       }
       return broker
     }

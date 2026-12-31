@@ -61,8 +61,6 @@
       const lastRunRef = useRef(null)
       const sqlAbortRef = useRef(null)
       const [noteDialog, setNoteDialog] = useState(null)
-      // 浮动消息：错误与提示不再占用布局高度，可关闭；错误常驻到手动关闭。
-      const { pushToast, renderToasts } = useToastStack()
       const [queryRun, setQueryRun] = useState(null)
       const [connectionCheck, setConnectionCheck] = useState(null)
       const [schemaRefreshing, setSchemaRefreshing] = useState(false)
@@ -129,19 +127,24 @@
           setItems(sources.datasources || []); setCanvases(boards.canvases || [])
         } catch (e) { setError(e.message) } finally { setBusy(false) }
       }, [])
-      useEffect(() => { if (error) pushToast(error, 'alert', { 'data-xc-error': true }) }, [error])
+      useEffect(() => {
+        if (error) notifyFailure(error, { data: { 'data-xc-error': true } })
+      }, [error])
       useEffect(() => {
         if (!notice) return
-        pushToast(
-          notice, 'info', { 'data-xc-datasource-operation-status': true },
-          lastAddedCanvas && onOpenCanvas
-            ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas }, '查看画布')
-            : null,
+        notifySuccess(
+          notice,
+          {
+            data: { 'data-xc-datasource-operation-status': true },
+            actions: lastAddedCanvas && onOpenCanvas
+              ? h('button', { type: 'button', style: S.btn, 'data-xc-view-result-canvas': lastAddedCanvas.id, onClick: openAddedCanvas }, '查看画布')
+              : null,
+          },
         )
       }, [notice])
       useEffect(() => {
         if (!detail?.warnings?.length) return
-        pushToast('解析提示：' + detail.warnings.join('；'), 'info', { 'data-xc-source-warnings': true })
+        notifyUser('解析提示：' + detail.warnings.join('；'), { tone: 'info', data: { 'data-xc-source-warnings': true } })
       }, [detail?.id, detail?.warnings?.join('|')])
 
       useEffect(() => { refresh() }, [])
@@ -250,15 +253,21 @@
           onConfirm: () => { setConfirmState(null); runDeleteSource(item) },
         })
       }
+      const askReference = input => {
+        if (typeof onAskReference !== 'function') return
+        const pending = onAskReference(input)
+        pending?.catch?.(error => {
+          if (isFollowupCancelled(error)) return
+          setError('引用到对话失败：' + error.message)
+        })
+      }
       const referenceSource = () => {
         if (!detail || detail.read_only || typeof onAskReference !== 'function') return
-        onAskReference({ kind: 'ds', datasource_id: detail.id, version: detail.content_hash, name: chosen?.name || detail.name, rows: detail.row_count })
-          .catch(error => setError('引用到对话失败：' + error.message))
+        askReference({ kind: 'ds', datasource_id: detail.id, version: detail.content_hash, name: chosen?.name || detail.name, rows: detail.row_count })
       }
       const referenceResult = () => {
         if (!result || typeof onAskReference !== 'function') return
-        onAskReference({ kind: 'res', result_id: result.id, rows: result.materialized_rows ?? result.total_rows })
-          .catch(error => setError('引用到对话失败：' + error.message))
+        askReference({ kind: 'res', result_id: result.id, rows: result.materialized_rows ?? result.total_rows })
       }
       const loadPreviewPage = async page => {
         if (!selected || page < 1 || page > Math.ceil((detail?.row_count || 0) / PAGE_SIZE)) return
@@ -605,7 +614,7 @@
             title: `打开画布「${lastAddedCanvas.name}」${lastAddedCanvas.cardId ? '并定位新卡片' : ''}`,
           }, `已添加到「${lastAddedCanvas.name}」· 查看画布`) : null,
           h('span', { style: { flex: 1, minWidth: '4px' } }),
-          dataView === 'result' ? h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, onClick: () => { referenceResult() }, disabled: busy }, '在对话中使用') : null,
+          dataView === 'result' ? h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, onClick: () => { referenceResult() }, disabled: busy }, '引用查询结果') : null,
           dataView === 'result' ? h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, onClick: openAddDialog, disabled: busy }, '添加到画布…') : null)
         : null
       // A stored result only needs its own line when its query is no longer the
@@ -620,7 +629,7 @@
           h('div', { style: { flex: '1 1 auto', display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap' } },
             queryLog,
             null),
-          h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, disabled: busy, onClick: () => { referenceResult() } }, '在对话中使用'),
+          h('button', { type: 'button', style: S.btn, 'data-xc-reference-result': result.id, disabled: busy, onClick: () => { referenceResult() } }, '引用查询结果'),
           h('button', { type: 'button', style: S.btnPrimary, 'data-xc-add-to-canvas': true, disabled: busy, onClick: openAddDialog }, '添加到画布…'),
           lastAddedCanvas ? h('button', {
             type: 'button', style: S.btn, 'data-xc-added-receipt': true,
@@ -674,7 +683,7 @@
                       setQueryPaneOpen(true)
                       setNotice('已添加筛选：' + column + ' = ' + String(value ?? ''))
                     },
-                    onNotify: pushToast,
+                    onNotify: notifyUser,
                     onResetFilters: () => {
                       setQueryConfig(current => ({ ...current, filters: [], groups: [], metrics: [] }))
                       setQueryPaneOpen(true)
@@ -813,7 +822,7 @@
               : null,
             detail && !detail.read_only && typeof onAskReference === 'function'
               ? h(IconButton, {
-                title: '在对话中使用',
+                title: '引用数据源',
                 onClick: () => { referenceSource() },
                 buttonProps: { 'data-xc-reference-source': detail.id, disabled: busy },
               }, h(ToolIcon, { name: 'chat' }))
@@ -849,14 +858,13 @@
             { id: 'rename', text: '重命名数据源', iconName: 'pencil', data: { 'data-xc-rename-datasource': menuItem.id }, onSelect: () => beginRename(menuItem) },
             { id: 'note', text: menuItem.note ? '编辑备注…' : '添加备注…', iconName: 'panel', data: { 'data-xc-datasource-note': menuItem.id }, onSelect: () => { setRowMenu(null); setNoteDialog({ id: menuItem.id, value: menuItem.note || '' }) } },
             typeof onAskReference === 'function'
-              ? { id: 'reference', text: '在对话中使用', iconName: 'link', data: { 'data-xc-reference-datasource': menuItem.id }, onSelect: () => { onAskReference({ kind: 'ds', datasource_id: menuItem.id, version: menuItem.content_hash, name: menuItem.name, rows: menuItem.row_count }).catch(error => setError('引用到对话失败：' + error.message)) } }
+              ? { id: 'reference', text: '引用数据源', iconName: 'link', data: { 'data-xc-reference-datasource': menuItem.id }, onSelect: () => askReference({ kind: 'ds', datasource_id: menuItem.id, version: menuItem.content_hash, name: menuItem.name, rows: menuItem.row_count }) }
               : null,
             { id: 'usage', text: '使用情况', iconName: 'search', data: { 'data-xc-usage-datasource': menuItem.id }, onSelect: () => { setRowMenu(null); setUsage(null); setUsageOpen(menuItem); loadUsage(menuItem.id) } },
             { separator: true },
             { id: 'delete', text: '删除数据源', iconName: 'trash', danger: true, data: { 'data-xc-delete-datasource': menuItem.id }, onSelect: () => deleteSource(menuItem) },
           ].filter(Boolean),
         }) : null,
-        renderToasts(),
         noteDialog ? h(Dialog, { title: '数据源备注', onClose: () => setNoteDialog(null), closeLabel: '关闭' },
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
             h('div', { style: S.mutedSmall }, '备注只保存在本机数据源上，随备份走，不参与查询。'),
@@ -882,5 +890,5 @@
         }, confirmState.body ? h('div', { style: { lineHeight: 1.6 } }, confirmState.body) : null) : null,
         addDialog,
         usageDialog,
-        sourceDialog ? h(AddSourceDialog, { t, onToast: pushToast, onClose: () => setSourceDialog(false), onSaved: async () => { setSourceDialog(false); await refresh(); setNotice(t('ds.imported')) } }) : null)
+        sourceDialog ? h(AddSourceDialog, { t, onClose: () => setSourceDialog(false), onSaved: async () => { setSourceDialog(false); await refresh(); setNotice(t('ds.imported')) } }) : null)
     }

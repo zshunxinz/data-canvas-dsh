@@ -136,10 +136,61 @@
       return prev.dir === 1 ? -1 : 0
     }
 
+    const TABLE_STYLE_IDS = ['auto', 'concise', 'striped', 'comfortable', 'bold', 'soft', 'print']
+
+    /** Table presets change borders, spacing and row emphasis only. */
+    function tablePresentationSettings (style) {
+      const border = 'var(--dsw-alias-border-l2, rgba(127,127,127,.16))'
+      const base = {
+        fullGrid: true,
+        borderColor: border,
+        rowLines: true,
+        padding: '2px 5px',
+        headerWeight: 500,
+        fontSize: '11px',
+        headerBackground: null,
+        zebraBackground: null,
+      }
+      switch (style) {
+        case 'concise':
+          return { ...base, fullGrid: false, rowLines: false, padding: '2px 4px', headerWeight: 600 }
+        case 'striped':
+          return {
+            ...base, fullGrid: false, rowLines: true, headerWeight: 600,
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent)',
+            zebraBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent)',
+          }
+        case 'comfortable':
+          return {
+            ...base, fullGrid: false, rowLines: true, padding: '5px 7px', headerWeight: 600, fontSize: '12px',
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent)',
+          }
+        case 'bold':
+          return {
+            ...base, borderColor: 'var(--dsw-alias-border-l1, rgba(127,127,127,.32))',
+            headerWeight: 700, padding: '3px 6px',
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent)',
+          }
+        case 'soft':
+          return {
+            ...base, fullGrid: false, rowLines: true, headerWeight: 500,
+            borderColor: border,
+            headerBackground: 'color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent)',
+          }
+        case 'print':
+          return {
+            ...base, borderColor: 'color-mix(in srgb, var(--dsw-alias-label-primary) 70%, transparent)',
+            headerWeight: 600, padding: '2px 4px',
+          }
+        default:
+          return base
+      }
+    }
+
     /**
      * Sortable table: click a header to cycle asc → desc → natural order.
      */
-    function TableBody ({ data, t }) {
+    function TableBody ({ data, t, tableStyle = 'auto', showTools = false, onFilteredChange }) {
       const columns = Array.isArray(data?.columns) ? data.columns : []
       const rawRows = Array.isArray(data?.rows) ? data.rows : []
       const [sort, setSort] = useState(null) // { col, dir: 1 | -1 | 0 }
@@ -153,6 +204,9 @@
       const ordered = useMemo(() => sort ? sortRows(filtered, sort.col, sort.dir) : filtered, [filtered, sort])
       const values = useMemo(() => column >= 0 ? [...new Set(rawRows.map(row => JSON.stringify(formatCell(row[column]))))].slice(0, 200) : [], [rawRows, column])
       const numericColumns = useMemo(() => columns.map((_, index) => isNumericColumn(rawRows, index)), [rawRows, columns])
+      useEffect(() => {
+        onFilteredChange?.(Boolean(query.trim() || (column >= 0 && exact)))
+      }, [query, column, exact, onFilteredChange])
 
       if (columns.length === 0) return h('div', { style: S.muted }, '—')
 
@@ -165,53 +219,73 @@
         setSort(prev => ({ col: i, dir: nextSortDir(prev, i) }))
         setPage(0)
       }
+      const filtering = Boolean(query.trim() || column >= 0 || exact)
+      const style = tablePresentationSettings(tableStyle)
+      const cellBorder = style.fullGrid ? `1px solid ${style.borderColor}` : 'none'
+      const headerBottom = style.fullGrid ? undefined : `1px solid ${style.borderColor}`
+      const cellBottom = style.fullGrid ? undefined : (style.rowLines ? `1px solid ${style.borderColor}` : 'none')
+      const thStyle = {
+        ...S.th, border: cellBorder, borderBottom: headerBottom, padding: style.padding, fontWeight: style.headerWeight,
+        ...(style.headerBackground ? { background: style.headerBackground } : {}),
+      }
+      const tdStyle = { ...S.td, border: cellBorder, borderBottom: cellBottom, padding: style.padding }
 
       return h('div', null,
-        h('div', { style: S.row },
-          h('input', { type: 'search', value: query, placeholder: t('table.filter'), 'aria-label': t('table.filter'), 'data-xc-table-filter': true,
-            style: { ...S.btn, border: '1px solid #8885', minWidth: '100px', width: '140px' }, onChange: e => { setQuery(e.target.value); setPage(0) } }),
-          // Both dropdowns are the themed `Select`: a native `<select>` popup is
-          // painted by the browser and stayed light in the dark shell.
-          h(Select, {
-            value: String(column),
-            options: [{ value: '-1', label: t('table.column') },
-              ...columns.map((c, i) => ({ value: String(i), label: typeof c === 'string' ? c : c.name }))],
-            onChange: next => { setColumn(Number(next)); setExact(''); setPage(0) },
-            ariaLabel: t('table.column'),
-            dataAttrs: { 'data-xc-table-column': true },
-          }),
-          column >= 0 ? h(Select, {
-            value: exact,
-            options: [{ value: '', label: '所有值（前 200 个可选） / Values (first 200)' },
-              ...values.map(value => ({ value, label: formatCell(JSON.parse(value)) }))],
-            onChange: next => { setExact(next); setPage(0) },
-            ariaLabel: '列值 / Column value',
-            dataAttrs: { 'data-xc-table-value': true },
-            triggerStyle: { maxWidth: '180px' },
-          }) : null,
-          h('button', { type: 'button', style: S.btn, onClick: () => { setQuery(''); setColumn(-1); setExact(''); setPage(0) }, 'data-xc-table-clear': true }, t('table.clear')),
-          h('button', { type: 'button', style: S.btn, 'data-xc-table-csv': true, onClick: () => downloadArtifact({ name: 'loaded-table.csv', type: 'text/csv;charset=utf-8', content: tableCsv(columns, ordered) }) }, t('table.csv'))),
-        h('table', { style: S.table },
+        showTools
+          ? h('div', { 'data-xc-table-tools': true, style: { ...S.row, flexWrap: 'wrap', marginBottom: '4px' } },
+            h('input', { type: 'search', value: query, placeholder: t('table.filter'), 'aria-label': t('table.filter'), 'data-xc-table-filter': true,
+              style: { ...S.btn, border: '1px solid #8885', minWidth: '96px', width: '128px' }, onChange: e => { setQuery(e.target.value); setPage(0) } }),
+            // Both dropdowns are the themed `Select`: a native `<select>` popup is
+            // painted by the browser and stayed light in the dark shell.
+            h(Select, {
+              value: String(column),
+              options: [{ value: '-1', label: t('table.column') },
+                ...columns.map((c, i) => ({ value: String(i), label: typeof c === 'string' ? c : c.name }))],
+              onChange: next => { setColumn(Number(next)); setExact(''); setPage(0) },
+              ariaLabel: t('table.column'),
+              dataAttrs: { 'data-xc-table-column': true },
+            }),
+            column >= 0 ? h(Select, {
+              value: exact,
+              options: [{ value: '', label: '所有值（前 200 个可选） / Values (first 200)' },
+                ...values.map(value => ({ value, label: formatCell(JSON.parse(value)) }))],
+              onChange: next => { setExact(next); setPage(0) },
+              ariaLabel: '列值 / Column value',
+              dataAttrs: { 'data-xc-table-value': true },
+              triggerStyle: { maxWidth: '180px' },
+            }) : null,
+            filtering
+              ? h('button', { type: 'button', style: S.btn, onClick: () => { setQuery(''); setColumn(-1); setExact(''); setPage(0) }, 'data-xc-table-clear': true }, t('table.clear'))
+              : null,
+            h('button', { type: 'button', style: S.btn, 'data-xc-table-csv': true, onClick: () => downloadArtifact({ name: 'loaded-table.csv', type: 'text/csv;charset=utf-8', content: tableCsv(columns, ordered) }) }, t('table.csv')),
+            h('span', { 'data-xc-table-count': true, style: { ...S.mutedSmall, marginLeft: 'auto' } }, `${ordered.length} / ${rows.length}`))
+          : null,
+        h('table', { style: { ...S.table, fontSize: style.fontSize } },
           h('thead', null, h('tr', null,
             columns.map((c, i) => h('th', {
               key: i,
-              style: { ...S.th, cursor: 'pointer', userSelect: 'none', textAlign: numericColumns[i] ? 'right' : 'left' },
+              style: { ...thStyle, cursor: 'pointer', userSelect: 'none', textAlign: numericColumns[i] ? 'right' : 'left' },
               onClick: () => clickHeader(i),
               'data-xc-sort-col': String(i),
               title: t('card.sortHint'),
             },
             typeof c === 'string' ? c : c?.name ?? `col${i}`,
             sort?.col === i && sort.dir !== 0 ? h('span', { style: { opacity: 0.6, marginLeft: '2px' } }, sort.dir === 1 ? '↑' : '↓') : null)))),
-          h('tbody', null, sorted.map((row, ri) => h('tr', { key: ri },
+          h('tbody', null, sorted.map((row, ri) => h('tr', {
+            key: ri,
+            style: style.zebraBackground && ri % 2 === 1 ? { background: style.zebraBackground } : undefined,
+          },
             (Array.isArray(row) ? row : []).map((cell, ci) => h('td', {
               key: ci,
               title: formatCell(cell),
-              style: { ...S.td, textAlign: numericColumns[ci] ? 'right' : 'left', fontVariantNumeric: 'tabular-nums' },
+              style: { ...tdStyle, textAlign: numericColumns[ci] ? 'right' : 'left', fontVariantNumeric: 'tabular-nums' },
             }, formatCell(cell))))))),
-        h('div', { style: { ...S.row, position: 'sticky', bottom: 0, background: 'var(--dsw-alias-bg-base, #fff)' } },
-          h('button', { type: 'button', style: S.btn, disabled: currentPage === 0, 'data-xc-page-prev': true, onClick: () => setPage(currentPage - 1) }, '‹'),
-          h('span', { style: S.mutedSmall, 'data-xc-page-info': true }, `${currentPage + 1} / ${pages} · ${t('table.loaded')} ${rows.length} · ${ordered.length} 匹配 / matches`),
-          h('button', { type: 'button', style: S.btn, disabled: currentPage + 1 >= pages, 'data-xc-page-next': true, onClick: () => setPage(currentPage + 1) }, '›')))
+        pages > 1
+          ? h('div', { 'data-xc-card-table-pager': true, style: { ...S.row, position: 'sticky', bottom: 0, background: 'var(--dsw-alias-bg-base, #fff)' } },
+            h('button', { type: 'button', style: S.btn, disabled: currentPage === 0, 'data-xc-page-prev': true, onClick: () => setPage(currentPage - 1) }, '‹'),
+            h('span', { style: S.mutedSmall, 'data-xc-page-info': true }, `${currentPage + 1} / ${pages}`),
+            h('button', { type: 'button', style: S.btn, disabled: currentPage + 1 >= pages, 'data-xc-page-next': true, onClick: () => setPage(currentPage + 1) }, '›'))
+          : null)
     }
 
     function formatCell (cell) {
@@ -310,6 +384,211 @@
       }
     }
 
+    const CHART_STYLE_IDS = ['auto', 'concise', 'presentation', 'detail', 'contrast', 'soft', 'bold', 'print']
+    const CARTESIAN_SERIES = new Set(['bar', 'line', 'scatter', 'effectScatter', 'candlestick', 'boxplot', 'heatmap'])
+    const PRINT_LINE_TYPES = ['solid', 'dashed', 'dotted']
+
+    /** Same size tiers as xcharts-next, so "auto" follows the card, not a fixed look. */
+    function chartTierFor (width, height) {
+      const w = Number(width) || 0
+      const h = Number(height) || 0
+      if (w < 320 || h < 200) return 'compact'
+      if (w >= 480 && h >= 260) return 'wide'
+      return 'normal'
+    }
+
+    function chartPresentationSettings (preset, tier) {
+      const compact = tier === 'compact'
+      const wide = tier === 'wide'
+      const settings = {
+        axisFontSize: compact ? 9 : 10,
+        axisLineOpacity: 1,
+        axisLineWidth: 1,
+        splitLine: true,
+        splitLineOpacity: 0.55,
+        dataLabel: false,
+        dataLabelFontSize: compact ? 9 : 10,
+        lineWidth: 2,
+        lineTypeCycle: false,
+        symbolEmpty: false,
+        lineSymbolSize: compact ? 2 : 3,
+        scatterSymbolSize: compact ? 6 : (wide ? 9 : 8),
+        areaOpacity: 0.16,
+        pieLabel: !compact,
+        legendFontSize: compact ? 9 : 10,
+        legendItemWidth: compact ? 9 : 11,
+        legendItemHeight: compact ? 6 : 7,
+        legendItemGap: compact ? 5 : 7,
+        legendReserveTop: compact ? 18 : 22,
+        legendReserveBottom: compact ? 16 : 18,
+        grid: { left: compact ? 2 : 4, right: wide ? 8 : (compact ? 2 : 5), top: compact ? 6 : 8, bottom: compact ? 2 : 4 },
+      }
+      if (preset === 'concise') {
+        settings.splitLine = false
+        settings.axisLineOpacity = 0.35
+        settings.lineSymbolSize = Math.min(settings.lineSymbolSize, 2)
+        settings.grid.bottom = 2
+      } else if (preset === 'presentation') {
+        settings.legendFontSize += 2
+        settings.legendItemWidth += 3
+        settings.legendItemHeight += 2
+        settings.legendReserveTop += 4
+        settings.grid = { ...settings.grid, left: settings.grid.left + 4, right: settings.grid.right + 4, top: settings.grid.top + 2 }
+        settings.dataLabel = true
+        settings.dataLabelFontSize += 1
+        settings.lineWidth = 3
+        settings.lineSymbolSize = 5
+        settings.scatterSymbolSize += 3
+        settings.areaOpacity = 0.22
+      } else if (preset === 'detail') {
+        settings.dataLabel = true
+        settings.pieLabel = true
+        settings.grid = { ...settings.grid, right: settings.grid.right + 2 }
+      } else if (preset === 'contrast') {
+        settings.axisFontSize += 1
+        settings.axisLineWidth = 1.5
+        settings.splitLineOpacity = 0.8
+        settings.lineWidth = 2.5
+        settings.lineSymbolSize += 2
+        settings.legendFontSize += 1
+      } else if (preset === 'soft') {
+        settings.axisLineOpacity = 0.4
+        settings.splitLineOpacity = 0.32
+        settings.areaOpacity = 0.24
+      } else if (preset === 'bold') {
+        settings.lineWidth = 4
+        settings.lineSymbolSize = 6
+        settings.scatterSymbolSize += 5
+        settings.legendFontSize += 2
+        settings.legendItemWidth += 3
+        settings.legendItemHeight += 2
+        settings.areaOpacity = 0.3
+      } else if (preset === 'print') {
+        settings.lineTypeCycle = true
+        settings.symbolEmpty = true
+        settings.splitLineOpacity = 0.65
+        settings.lineSymbolSize = 4
+        settings.axisLineOpacity = 1
+      }
+      return settings
+    }
+
+    /**
+     * Apply an xcharts-next-style presentation preset to a raw ECharts option.
+     *
+     * Only presentation keys are rewritten. Series names, order, data, axes
+     * categories and semantic bindings stay untouched. The "auto" preset also
+     * tightens the default plot margins, so dense cards show more data and less
+     * empty space. Presets deliberately own grid/legend/axis presentation;
+     * use the conversation for finer custom styling.
+     */
+    function applyChartPresentation (option, { preset = 'auto', tier = 'normal' } = {}) {
+      if (!option || typeof option !== 'object' || !Array.isArray(option.series)) return option
+      const chosen = CHART_STYLE_IDS.includes(preset) ? preset : 'auto'
+      const size = tier === 'wide' || tier === 'compact' ? tier : 'normal'
+      const settings = chartPresentationSettings(chosen, size)
+      const cartesian = option.series.some(series => series && CARTESIAN_SERIES.has(series.type))
+      const legendEntries = Array.isArray(option.legend) ? option.legend : option.legend ? [option.legend] : []
+      const visibleLegend = legendEntries.find(legend => legend && typeof legend === 'object' && legend.show !== false)
+      const legendOnBottom = Boolean(visibleLegend && visibleLegend.bottom !== undefined)
+      const legendOnLeft = Boolean(visibleLegend && visibleLegend.left !== undefined && visibleLegend.left !== 'center')
+      const legendOnRight = Boolean(visibleLegend && visibleLegend.right !== undefined)
+
+      const styleLegend = legend => {
+        if (!legend || typeof legend !== 'object' || legend.show === false) return legend
+        const next = {
+          ...legend,
+          type: size === 'wide' || chosen === 'presentation' ? 'plain' : (legend.type || 'scroll'),
+          itemWidth: settings.legendItemWidth,
+          itemHeight: settings.legendItemHeight,
+          itemGap: settings.legendItemGap,
+          textStyle: { ...(legend.textStyle || {}), fontSize: settings.legendFontSize },
+        }
+        if (next.top === undefined && next.bottom === undefined && next.left === undefined && next.right === undefined) next.top = 0
+        return next
+      }
+      const styleAxis = (axis, index, kind) => {
+        if (!axis || typeof axis !== 'object' || Array.isArray(axis)) return axis
+        const next = {
+          ...axis,
+          axisLabel: { ...(axis.axisLabel || {}), fontSize: settings.axisFontSize },
+          axisLine: {
+            ...(axis.axisLine || {}),
+            lineStyle: { ...(axis.axisLine?.lineStyle || {}), width: settings.axisLineWidth, opacity: settings.axisLineOpacity },
+          },
+        }
+        if (chosen === 'detail' && kind === 'x') next.axisLabel.interval = 0
+        if (kind === 'y') {
+          const keepHidden = chosen === 'auto' && axis.splitLine?.show === false
+          next.splitLine = {
+            ...(axis.splitLine || {}),
+            show: chosen === 'concise' ? false : (keepHidden ? false : settings.splitLine) && (index === 0),
+            lineStyle: { ...(axis.splitLine?.lineStyle || {}), opacity: settings.splitLineOpacity },
+          }
+        } else if (axis.type === 'value') {
+          next.splitLine = {
+            ...(axis.splitLine || {}),
+            show: chosen === 'concise' ? false : settings.splitLine,
+            lineStyle: { ...(axis.splitLine?.lineStyle || {}), opacity: settings.splitLineOpacity },
+          }
+        }
+        return next
+      }
+      const styleAxes = (axes, kind) => Array.isArray(axes)
+        ? axes.map((axis, index) => styleAxis(axis, index, kind))
+        : styleAxis(axes, 0, kind)
+      const styleSeries = (series, index) => {
+        if (!series || typeof series !== 'object') return series
+        const next = { ...series }
+        const type = series.type
+        if (type === 'line' || type === 'radar') {
+          next.lineStyle = { ...(series.lineStyle || {}), width: settings.lineWidth }
+          if (settings.lineTypeCycle) next.lineStyle.type = PRINT_LINE_TYPES[index % PRINT_LINE_TYPES.length]
+          next.symbolSize = settings.lineSymbolSize
+          if (settings.symbolEmpty) next.symbol = 'emptyCircle'
+        }
+        if (type === 'line' && series.areaStyle) {
+          next.areaStyle = { ...series.areaStyle, opacity: settings.areaOpacity }
+        }
+        if (type === 'scatter' || type === 'effectScatter') {
+          next.symbolSize = settings.scatterSymbolSize
+          if (settings.symbolEmpty) next.symbol = 'emptyCircle'
+        }
+        if (type === 'pie') {
+          const show = settings.pieLabel || settings.dataLabel
+          const label = { ...(series.label || {}), show, fontSize: settings.dataLabelFontSize }
+          if (show && label.formatter === undefined) label.formatter = '{b} {d}%'
+          next.label = label
+          next.labelLine = { ...(series.labelLine || {}), show: show && (label.position ?? 'outside') !== 'inside' }
+        }
+        if (settings.dataLabel && ['bar', 'line', 'scatter', 'effectScatter'].includes(type)) {
+          next.label = { ...(series.label || {}), show: true, position: 'top', fontSize: settings.dataLabelFontSize }
+          next.labelLayout = { ...(series.labelLayout || {}), hideOverlap: true }
+        }
+        return next
+      }
+
+      const gridInput = option.grid && typeof option.grid === 'object' && !Array.isArray(option.grid) ? option.grid : {}
+      const grid = {
+        ...settings.grid,
+        ...(legendOnBottom ? { bottom: settings.grid.bottom + settings.legendReserveBottom } : {}),
+        ...(visibleLegend && !legendOnBottom ? { top: settings.grid.top + settings.legendReserveTop } : {}),
+        ...(legendOnLeft ? { left: Math.max(settings.grid.left, 64) } : {}),
+        ...(legendOnRight ? { right: Math.max(settings.grid.right, 64) } : {}),
+        containLabel: true,
+      }
+
+      return {
+        ...option,
+        ...(cartesian && !Array.isArray(option.grid) ? { grid: { ...gridInput, ...grid } } : {}),
+        ...(cartesian ? { xAxis: styleAxes(option.xAxis, 'x'), yAxis: styleAxes(option.yAxis, 'y') } : {}),
+        ...(option.legend !== undefined
+          ? { legend: Array.isArray(option.legend) ? option.legend.map(styleLegend) : styleLegend(option.legend) }
+          : {}),
+        series: option.series.map(styleSeries),
+      }
+    }
+
     /**
      * A real ECharts chart.
      *
@@ -319,10 +598,16 @@
      * Falls back to the bar sketch when echarts itself could not load, so a
      * chart card never becomes a dead box.
      */
-    function EChart ({ option, theme, accent }) {
+    function EChart ({ option, theme, accent, chartStyle = 'auto' }) {
       const containerRef = useRef(null)
       const chartRef = useRef(null)
       const rafRef = useRef(0)
+      // The resize observer lives independently of option changes; refs let it
+      // repaint with the newest option without rebuilding the chart instance.
+      const optionRef = useRef(option)
+      optionRef.current = option
+      const chartStyleRef = useRef(chartStyle)
+      chartStyleRef.current = chartStyle
 
       const [lib, setLib] = useState(loadEcharts())
       const [failed, setFailed] = useState(false)
@@ -340,6 +625,23 @@
 
       // Set when init succeeds; bumping it makes the option effect run.
       const [chartReady, setChartReady] = useState(0)
+      const [chartTier, setChartTier] = useState('normal')
+
+      const paint = useCallback((chart, tier, { animate = true } = {}) => {
+        if (!chart || !optionRef.current) return
+        try {
+          const styled = applyChartPresentation(applyChartDefaults(normalizeVisualMap(normalizeOption(optionRef.current))), {
+            preset: chartStyleRef.current,
+            tier,
+          })
+          chart.setOption(animate ? styled : { ...styled, animation: false }, true)
+        } catch (error) {
+          // A malformed agent-supplied option must degrade to the sketch, not
+          // crash the workspace.
+          setFailed(true)
+          try { console.error('[xcharts-canvas] setOption failed:', error?.message) } catch { /* non-fatal */ }
+        }
+      }, [])
 
       // (Re)create the instance once the container has a real size.
       //
@@ -353,16 +655,30 @@
         if (!lib || !el || typeof ResizeObserver === 'undefined') return undefined
 
         let chart = null
-        let raf = 0
+        let repaintTimer = 0
+        let lastSize = null
         const sizeOf = () => ({
           w: el.clientWidth || el.getBoundingClientRect().width,
           h: el.clientHeight || el.getBoundingClientRect().height,
         })
+        const scheduleRepaint = tier => {
+          if (typeof setTimeout !== 'function') {
+            paint(chartRef.current, tier, { animate: false })
+            return
+          }
+          if (repaintTimer) clearTimeout(repaintTimer)
+          repaintTimer = setTimeout(() => {
+            repaintTimer = 0
+            paint(chartRef.current, tier, { animate: false })
+          }, 100)
+        }
 
         const tryInit = () => {
           if (chart) return
           const { w, h } = sizeOf()
           if (w < 10 || h < 10) return // still laid out at zero; wait
+          const nextTier = chartTierFor(w, h)
+          setChartTier(current => current === nextTier ? current : nextTier)
           try {
             // The theme object carries series colours + axis/tooltip styling:
             // this is where 皮肤 reaches the chart.
@@ -379,56 +695,42 @@
 
         const observer = new ResizeObserver(() => {
           tryInit()
+          const { w, h } = sizeOf()
+          const nextTier = chartTierFor(w, h)
+          const changed = Boolean(lastSize && (lastSize.w !== w || lastSize.h !== h))
+          lastSize = { w, h }
+          setChartTier(current => current === nextTier ? current : nextTier)
           if (rafRef.current) cancelAnimationFrame(rafRef.current)
           rafRef.current = requestAnimationFrame(() => {
             rafRef.current = 0
             try { chartRef.current?.resize() } catch { /* mid-dispose */ }
+            // ECharts reflows the canvas on resize but keeps cached auto axis
+            // label intervals. Re-applying the presentation once the size has
+            // settled makes an opened/large card show its labels again.
+            if (changed) scheduleRepaint(nextTier)
           })
         })
+        const initial = sizeOf()
+        lastSize = { w: initial.w, h: initial.h }
         observer.observe(el)
         tryInit()
 
         return () => {
           observer.disconnect()
-          if (raf) cancelAnimationFrame(raf)
+          if (repaintTimer) clearTimeout(repaintTimer)
           if (rafRef.current) cancelAnimationFrame(rafRef.current)
           try { chart?.dispose() } catch { /* already gone */ }
           chartRef.current = null
         }
-      }, [lib, theme])
+      }, [lib, theme, paint])
 
       // Push the option. `notMerge: true` mirrors the original: a card whose
       // option loses a series must not keep showing the stale series.
       useEffect(() => {
         const chart = chartRef.current
         if (!chart || !option) return
-        try {
-          chart.setOption(applyChartDefaults(normalizeVisualMap(normalizeOption(option))), true)
-        } catch (error) {
-          // A malformed agent-supplied option must degrade to the sketch, not
-          // crash the workspace.
-          setFailed(true)
-          try { console.error('[xcharts-canvas] setOption failed:', error?.message) } catch { /* non-fatal */ }
-        }
-      }, [option, theme, chartReady])
-
-      // Container resize: batched into one rAF per frame.
-      useEffect(() => {
-        const el = containerRef.current
-        if (!el || typeof ResizeObserver === 'undefined') return undefined
-        const observer = new ResizeObserver(() => {
-          if (rafRef.current) cancelAnimationFrame(rafRef.current)
-          rafRef.current = requestAnimationFrame(() => {
-            rafRef.current = 0
-            try { chartRef.current?.resize() } catch { /* mid-dispose */ }
-          })
-        })
-        observer.observe(el)
-        return () => {
-          observer.disconnect()
-          if (rafRef.current) cancelAnimationFrame(rafRef.current)
-        }
-      }, [theme])
+        paint(chart, chartTier)
+      }, [option, theme, chartReady, chartStyle, chartTier, paint])
 
       if (failed) {
         return h(SeriesPreview, { option, t: key => key, accent })
@@ -553,7 +855,7 @@
       }).join('\n')
     }
 
-    function CardBody ({ card, t, theme }) {
+    function CardBody ({ card, t, theme, showTableTools = false, onTableFilteredChange }) {
       if (card.type === 'chart') {
         if (card.echarts_option) {
           // The accent colour tints the fallback sketch; the real chart takes
@@ -562,12 +864,19 @@
             option: card.echarts_option,
             theme,
             accent: accentHex(card.color),
+            chartStyle: card.chart_style || 'auto',
             t,
           })
         }
         return h('div', { style: S.muted }, '—')
       }
-      if (card.type === 'table') return h(TableBody, { data: card.table_data, t })
+      if (card.type === 'table') return h(TableBody, {
+        data: card.table_data,
+        t,
+        tableStyle: card.table_style || 'auto',
+        showTools: showTableTools,
+        onFilteredChange: onTableFilteredChange,
+      })
       if (card.type === 'kpi') {
         const spec = card.presentation_spec || {}
         const value = typeof spec.value === 'number' ? spec.value : Number.parseFloat(spec.value)
@@ -660,7 +969,7 @@
      * triggerable rows (skipping separators), Home/End jump, Enter selects, and
      * closing always hands the focus back to whatever opened it.
      */
-    function ContextMenu ({ x, y, items, onClose }) {
+    function ContextMenu ({ x, y, items, onClose, initialActiveId, ariaLabel }) {
       const ref = useRef(null)
       const [pos, setPos] = useState({ left: x, top: y })
       // Rows that actually do something. Disabled entries are filtered out by
@@ -669,11 +978,13 @@
       items.forEach((item, index) => {
         if (item && !item.separator && !item.label && item.onSelect) triggerable.push(index)
       })
-      const [active, setActive] = useState(() => triggerable[0] ?? -1)
+      const initial = triggerable.find(index => items[index].id === initialActiveId)
+      const [active, setActive] = useState(() => initial ?? triggerable[0] ?? -1)
       // The key handler is registered once; it reads the highlight from a ref so
       // moving it does not tear down and re-attach the window listener.
       const activeRef = useRef(active)
       activeRef.current = active
+      const activeItem = active >= 0 ? items[active] : null
 
       // Flip near the edges once the real size is known; the shared helper also
       // bounds the height so a long menu scrolls instead of leaving the screen.
@@ -731,13 +1042,24 @@
         ref,
         'data-xc-menu': 'true',
         role: 'menu',
+        ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
         tabIndex: -1,
         'aria-activedescendant': active >= 0 ? `xc-menu-item-${active}` : undefined,
         style: { ...S.menu, ...pos, maxHeight: pos.maxHeight, overflowY: 'auto', overflowX: 'hidden' },
         // The board sits inside a scroll container; keep clicks here local.
         onPointerDown: event => event.stopPropagation(),
         onContextMenu: event => event.preventDefault(),
-      }, items.map((item, index) => {
+      },
+      activeItem?.preview
+        ? h('div', {
+          key: 'menu-preview', 'data-xc-menu-preview': true, 'aria-hidden': 'true',
+          style: {
+            padding: '4px 8px 8px', marginBottom: '4px',
+            borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.22))',
+          },
+        }, activeItem.preview)
+        : null,
+      items.map((item, index) => {
         if (item.separator) return h('div', { key: `sep${index}`, role: 'separator', style: S.menuSep })
         if (item.label && !item.onSelect) {
           return h('div', { key: `lbl${index}`, style: S.menuLabel }, item.label)

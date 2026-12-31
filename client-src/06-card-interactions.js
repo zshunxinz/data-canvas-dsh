@@ -291,7 +291,7 @@
       return false
     }
 
-    function Card ({ card, cards, boardWidth, rowPitch, onCommit, onContextMenu, t, theme, onSnapLines, selected, zoom = 1, colBound = COLS, snapEnabled = false, group = [], override, onGroupPreview, onToggleSelect, onFocus, scrollElement, showBadge = false, renaming = false, onRenameStart, onRenameCancel, onRename }) {
+    function Card ({ card, cards, boardWidth, rowPitch, onCommit, onContextMenu, t, theme, onSnapLines, selected, zoom = 1, colBound = COLS, snapEnabled = false, group = [], override, onGroupPreview, onToggleSelect, onFocus, onOpenStyle, scrollElement, showBadge = false, renaming = false, onRenameStart, onRenameCancel, onRename }) {
       // Mutable drag state lives in refs: registering window listeners once per
       // component (instead of on every drag-state change) removes the listener
       // churn that used to accompany each move.
@@ -319,6 +319,8 @@
       const [landed, setLanded] = useState(null)
       const [keyboardFocused, setKeyboardFocused] = useState(false)
       const [keyboardAnnouncement, setKeyboardAnnouncement] = useState('')
+      const [tableToolsOpen, setTableToolsOpen] = useState(false)
+      const [tableFiltered, setTableFiltered] = useState(false)
       const keyboardLayoutRef = useRef(card.layout)
 
       // The parent reloads after every commit, handing back a fresh card object;
@@ -514,6 +516,39 @@
       // appears on hover) — otherwise a hidden header would make the card
       // impossible to move.
       const headerVisible = card.show_header !== false
+      const tableToolsButton = card.type === 'table'
+        ? h('button', {
+          key: 'table-tools',
+          type: 'button',
+          title: `${t('table.tools')} · ${t('table.toolsHint')}${tableFiltered ? ` · ${t('table.filtered')}` : ''}`,
+          'aria-label': `${t('table.tools')} · ${t('table.toolsHint')}`,
+          'aria-expanded': tableToolsOpen ? 'true' : 'false',
+          'data-xc-table-tools-toggle': card.id,
+          'data-xc-table-filtered': tableFiltered ? 'true' : undefined,
+          style: {
+            ...S.btnIcon, width: '22px', height: '22px', position: 'relative',
+            opacity: hovered || keyboardFocused || tableToolsOpen || tableFiltered ? 1 : 0,
+            pointerEvents: hovered || keyboardFocused || tableToolsOpen || tableFiltered ? 'auto' : 'none',
+          },
+          onPointerDown: e => e?.stopPropagation?.(),
+          onClick: e => { e?.stopPropagation?.(); setTableToolsOpen(open => !open) },
+        }, h(ToolIcon, { name: 'search', size: 14 }),
+        tableFiltered
+          ? h('span', { 'aria-hidden': 'true', style: { position: 'absolute', top: '3px', right: '3px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--dsw-alias-brand-primary, #3b82f6)', pointerEvents: 'none' } })
+          : null)
+        : null
+      const cardStyleButton = (card.type === 'chart' || card.type === 'table') && typeof onOpenStyle === 'function'
+        ? h('button', {
+          key: 'card-style',
+          type: 'button',
+          title: t(card.type === 'chart' ? 'canvas.chartPresentation' : 'canvas.tablePresentation'),
+          'aria-label': t(card.type === 'chart' ? 'canvas.chartPresentation' : 'canvas.tablePresentation'),
+          ...(card.type === 'chart' ? { 'data-xc-chart-style': card.id } : { 'data-xc-table-style': card.id }),
+          style: { ...S.btnIcon, width: '22px', height: '22px', opacity: hovered || keyboardFocused ? 1 : 0, pointerEvents: hovered || keyboardFocused ? 'auto' : 'none' },
+          onPointerDown: e => e?.stopPropagation?.(),
+          onClick: e => { e?.stopPropagation?.(); onOpenStyle(card, card.type, e) },
+        }, h(ToolIcon, { name: card.type === 'chart' ? 'profile' : 'settings', size: 14 }))
+        : null
       const header = h('div', {
         'data-xc-card-header': card.id,
         'data-xc-card-keyboard': card.id,
@@ -570,6 +605,7 @@
               onBlur: event => commitRename(event.currentTarget.value),
             })
             : h('div', { key: 'title', style: { ...S.cardTitle, flex: '1 1 auto' }, title: card.title }, card.title),
+          ...([tableToolsButton, cardStyleButton].filter(Boolean)),
           h('button', {
             type: 'button',
             title: t('canvas.focus'),
@@ -610,7 +646,11 @@
         })
         : null,
       header,
-      h('div', { style: S.cardBody }, h(CardBody, { card, t, theme })),
+      h('div', { style: S.cardBody }, h(CardBody, {
+        card, t, theme,
+        showTableTools: tableToolsOpen,
+        onTableFilteredChange: setTableFiltered,
+      })),
       h('div', {
         role: 'status', 'aria-live': 'polite', 'aria-atomic': true,
         'data-xc-keyboard-status': card.id,

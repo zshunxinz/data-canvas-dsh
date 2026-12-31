@@ -19,22 +19,20 @@
     /** Storage pane of the settings dialog: location, per-directory size, safe cleanups. */
     function StorageSection ({ t = key => key } = {}) {
       const [usage, setUsage] = useState(null)
-      const [error, setError] = useState('')
-      const [notice, setNotice] = useState('')
       const [busy, setBusy] = useState(false)
       const [confirm, setConfirm] = useState(null)
       const [copied, setCopied] = useState(false)
       const load = () => {
-        getStorage().then(payload => setUsage(payload)).catch(loadError => setError('读取存储信息失败：' + loadError.message))
+        getStorage().then(payload => setUsage(payload)).catch(loadError => notifyFailure('读取存储信息失败：' + loadError.message))
       }
       useEffect(() => { load() }, [])
       const run = async target => {
-        setBusy(true); setError(''); setNotice('')
+        setBusy(true)
         try {
           const payload = await cleanStorage(target)
           setUsage(payload.storage)
-          setNotice(`已清理${payload.label}，释放 ${formatStorageBytes(payload.freed_bytes)}`)
-        } catch (cleanError) { setError('清理失败：' + cleanError.message) } finally { setBusy(false) }
+          notifySuccess(`已清理${payload.label}，释放 ${formatStorageBytes(payload.freed_bytes)}`)
+        } catch (cleanError) { notifyFailure('清理失败：' + cleanError.message) } finally { setBusy(false) }
       }
       return h('div', { 'data-xc-storage': true, style: { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 } },
         h(SettingsRow, {
@@ -71,8 +69,6 @@
               onClick: () => setConfirm(item),
             }, `清理${item.label}`)))
           : null,
-        error ? h(StatusLine, { tone: 'alert' }, error) : null,
-        notice ? h(StatusLine, { 'data-xc-storage-notice': true }, notice) : null,
         confirm
           ? h(ConfirmDialog, {
             title: `清理${confirm.label}`, tone: 'danger', confirmLabel: '清理', cancelLabel: '取消',
